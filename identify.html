@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Saw Setup</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #111; color: #eee; overflow: hidden; }
+  .app { display: flex; height: 100vh; }
+  .viewport { flex: 1; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  /* Selection box overlay */
+  .sel-box {
+    position: absolute; border: 2px solid #64ffda; background: rgba(100,255,218,0.1);
+    pointer-events: none; display: none;
+  }
+
+  .toolbar {
+    position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; z-index: 5;
+  }
+  .tool-btn {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid #444;
+    background: rgba(0,0,0,0.7); color: #ccc; font-size: 0.72rem; font-weight: 600;
+    cursor: pointer; font-family: inherit; backdrop-filter: blur(8px);
+  }
+  .tool-btn.active { border-color: #64ffda; color: #64ffda; }
+  .tool-btn:hover { border-color: #888; }
+
+  .sidebar {
+    width: 360px; background: #1a1a2e; overflow-y: auto; padding: 16px;
+    border-left: 1px solid rgba(255,255,255,0.1);
+  }
+  h2 { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 2px; color: #64ffda; margin: 14px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .info { background: #0f3460; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.72rem; color: #b0b8cc; line-height: 1.5; }
+  .info strong { color: #64ffda; }
+
+  .sel-info { background: #0f3460; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .sel-name { font-size: 0.9rem; font-weight: 700; color: #64ffda; }
+  .sel-detail { font-size: 0.68rem; color: #8892b0; margin-top: 2px; }
+
+  .group-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .gbtn {
+    padding: 7px 10px; border: none; border-radius: 6px;
+    font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .gbtn:active { transform: scale(0.95); }
+  .gbtn.turntable { background: #16a34a; color: white; }
+  .gbtn.tilt { background: #0ea5e9; color: white; }
+  .gbtn.slide { background: #8b5cf6; color: white; }
+  .gbtn.arm { background: #ea580c; color: white; }
+  .gbtn.blade { background: #2563eb; color: white; }
+  .gbtn.guard { background: #ec4899; color: white; }
+  .gbtn.base { background: #555; color: white; }
+  .gbtn.unassign { background: transparent; color: #ef4444; border: 1px solid #ef4444; font-size: 0.68rem; }
+
+  .sm-btn {
+    padding: 6px 10px; background: #333; color: #ccc; border: none; border-radius: 6px;
+    font-size: 0.68rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .sm-btn:hover { background: #444; }
+
+  .action-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+
+  .remaining-btn {
+    width: 100%; padding: 8px; background: #333; color: white; border: none;
+    border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; margin-bottom: 8px;
+  }
+
+  .counts { font-size: 0.65rem; color: #8892b0; margin-bottom: 8px; line-height: 1.8; }
+  .counts span { margin-right: 6px; }
+
+  .build-btn {
+    width: 100%; padding: 10px; background: #64ffda; color: #1a1a2e; border: none;
+    border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    font-family: inherit; margin-bottom: 10px;
+  }
+
+  /* Axis controls */
+  .axis-section { background: #16213e; border-radius: 8px; padding: 10px; margin-bottom: 6px; }
+  .axis-section .alabel { font-size: 0.62rem; font-weight: 700; color: #8892b0; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .axis-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .axis-row label { font-size: 0.58rem; color: #8892b0; min-width: 36px; }
+  .axis-row input[type=range] { flex: 1; -webkit-appearance: none; height: 3px; border-radius: 2px; background: #333; outline: none; }
+  .axis-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #64ffda; cursor: pointer; }
+  .axis-row .val { font-size: 0.58rem; color: #64ffda; width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+  .axis-row select { background: #0f3460; border: 1px solid #333; border-radius: 4px; padding: 2px 4px; color: #eee; font-size: 0.6rem; font-family: inherit; }
+  .axis-row input[type=number] {
+    width: 48px; background: #0f3460; border: 1px solid #333; border-radius: 4px;
+    padding: 2px 4px; color: #eee; font-size: 0.6rem; font-family: inherit; text-align: center;
+  }
+  .axis-row input[type=number]::-webkit-inner-spin-button { opacity: 0.3; }
+  .limit-row { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+  .limit-row span { font-size: 0.55rem; color: #555; }
+  .represents { font-size: 0.55rem; color: #64ffda; font-style: italic; margin-top: 2px; }
+
+  .pivot-btn {
+    width: 100%; padding: 5px; background: #0f3460; color: #64ffda; border: 1px solid #333;
+    border-radius: 6px; font-size: 0.62rem; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 4px;
+  }
+
+  .autosave-indicator {
+    position: fixed; top: 12px; right: 380px; background: rgba(100,255,218,0.15);
+    color: #64ffda; padding: 4px 10px; border-radius: 6px; font-size: 0.6rem;
+    font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 20;
+  }
+  .autosave-indicator.show { opacity: 1; }
+
+  .export-btn {
+    width: 100%; padding: 10px; background: #64ffda; color: #1a1a2e; border: none;
+    border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 6px;
+  }
+
+  .status {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85); color: #64ffda; padding: 8px 20px;
+    border-radius: 20px; font-size: 0.78rem; font-weight: 500; display: none; z-index: 20;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="viewport">
+    <canvas id="c"></canvas>
+    <div class="sel-box" id="selBox"></div>
+    <div class="toolbar">
+      <button class="tool-btn active" id="toolClick" onclick="setTool('click')">Click</button>
+      <button class="tool-btn" id="toolBox" onclick="setTool('box')">Box Select (B)</button>
+      <button class="tool-btn" id="toolPivot" onclick="setTool('pivot')">Place Pivot (P)</button>
+      <button class="tool-btn" onclick="selectSameColor()">Same Color</button>
+      <button class="tool-btn" onclick="selectAll()">Select All</button>
+      <button class="tool-btn" onclick="invertSelection()">Invert</button>
+      <button class="tool-btn" onclick="hideSelected()">Hide (H)</button>
+      <button class="tool-btn" onclick="showAllParts()">Show All</button>
+    </div>
+  </div>
+  <div class="sidebar">
+    <h2>Assign Parts</h2>
+
+    <div class="sel-info" id="selInfo">
+      <div class="sel-name">Nothing selected</div>
+      <div class="sel-detail">Click or box-select parts</div>
+    </div>
+
+    <div style="display:flex;gap:4px;align-items:center;margin-bottom:8px">
+      <label style="font-size:0.58rem;color:#8892b0;min-width:36px">Color</label>
+      <input type="color" id="partColor" value="#888888" style="width:28px;height:28px;border:none;border-radius:4px;cursor:pointer;background:none">
+      <button class="sm-btn" onclick="applyColor()">Apply to Selected</button>
+      <button class="sm-btn" onclick="applyMetalness()">Metal</button>
+      <button class="sm-btn" onclick="applyMatte()">Matte</button>
+    </div>
+
+    <div class="counts" id="counts"></div>
+
+    <div class="group-btns">
+      <button class="gbtn turntable" onclick="assignGroup('TURNTABLE')">Turntable</button>
+      <button class="gbtn tilt" onclick="assignGroup('TILT')">Tilt</button>
+      <button class="gbtn slide" onclick="assignGroup('SLIDE')">Slide</button>
+      <button class="gbtn arm" onclick="assignGroup('ARM')">Arm</button>
+      <button class="gbtn blade" onclick="assignGroup('BLADE')">Blade</button>
+      <button class="gbtn guard" onclick="assignGroup('GUARD')">Guard</button>
+      <button class="gbtn base" onclick="assignGroup('BASE')">Base</button>
+      <button class="gbtn unassign" onclick="assignGroup('UNASSIGNED')">Unassign</button>
+    </div>
+
+    <div class="action-row">
+      <button class="sm-btn" onclick="selectGroup('TURNTABLE')">Sel TT</button>
+      <button class="sm-btn" onclick="selectGroup('ARM')">Sel Arm</button>
+      <button class="sm-btn" onclick="selectGroup('BLADE')">Sel Blade</button>
+      <button class="sm-btn" onclick="selectGroup('GUARD')">Sel Guard</button>
+      <button class="sm-btn" onclick="selectGroup('UNASSIGNED')">Sel Unassigned</button>
+    </div>
+
+    <button class="remaining-btn" onclick="allRemainingBase()">All Remaining &rarr; BASE</button>
+
+    <h2>Test Movements</h2>
+    <button class="build-btn" onclick="buildAndTest()">Build Hierarchy & Test</button>
+
+    <div class="axis-section" id="sec_TURNTABLE">
+      <div class="alabel" style="color:#4ade80">Turntable (miter angle)</div>
+      <div class="axis-row"><label>Axis</label><select id="ax_TURNTABLE" onchange="onAxisChange('TURNTABLE')"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select></div>
+      <div class="axis-row"><label>Test</label><input type="range" min="-50" max="50" value="0" step="0.5" id="sl_TURNTABLE" oninput="onSlider('TURNTABLE',this.value)"><div class="val" id="sv_TURNTABLE">0°</div></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">Limits</label>
+        <input type="number" id="min_TURNTABLE" value="-50" onchange="onLimitChange('TURNTABLE')"> <span>to</span>
+        <input type="number" id="max_TURNTABLE" value="50" onchange="onLimitChange('TURNTABLE')"> <span>deg</span></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">= Cut</label>
+        <input type="number" id="repMin_TURNTABLE" value="40" onchange="autoSave()"> <span>° to</span>
+        <input type="number" id="repMax_TURNTABLE" value="140" onchange="autoSave()"> <span>° cut angle</span></div>
+      <button class="pivot-btn" onclick="setPivot('TURNTABLE')">Set Pivot from Selection</button>
+    </div>
+
+    <div class="axis-section" id="sec_TILT">
+      <div class="alabel" style="color:#38bdf8">Tilt (bevel angle)</div>
+      <div class="axis-row"><label>Axis</label><select id="ax_TILT" onchange="onAxisChange('TILT')"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select></div>
+      <div class="axis-row"><label>Test</label><input type="range" min="-50" max="50" value="0" step="0.5" id="sl_TILT" oninput="onSlider('TILT',this.value)"><div class="val" id="sv_TILT">0°</div></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">Limits</label>
+        <input type="number" id="min_TILT" value="-48" onchange="onLimitChange('TILT')"> <span>to</span>
+        <input type="number" id="max_TILT" value="48" onchange="onLimitChange('TILT')"> <span>deg</span></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">= Bevel</label>
+        <input type="number" id="repMin_TILT" value="-48" onchange="autoSave()"> <span>° to</span>
+        <input type="number" id="repMax_TILT" value="48" onchange="autoSave()"> <span>° tilt</span></div>
+      <button class="pivot-btn" onclick="setPivot('TILT')">Set Pivot from Selection</button>
+    </div>
+
+    <div class="axis-section" id="sec_SLIDE">
+      <div class="alabel" style="color:#a78bfa">Slide (rail extension)</div>
+      <div class="axis-row"><label>Axis</label><select id="ax_SLIDE" onchange="onAxisChange('SLIDE')"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select></div>
+      <div class="axis-row"><label>Test</label><input type="range" min="-2" max="2" value="0" step="0.02" id="sl_SLIDE" oninput="onSlider('SLIDE',this.value)"><div class="val" id="sv_SLIDE">0</div></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">Limits</label>
+        <input type="number" id="min_SLIDE" value="0" step="0.1" onchange="onLimitChange('SLIDE')"> <span>to</span>
+        <input type="number" id="max_SLIDE" value="1.5" step="0.1" onchange="onLimitChange('SLIDE')"> <span>units</span></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">= Slide</label>
+        <input type="number" id="repMin_SLIDE" value="0" onchange="autoSave()"> <span>to</span>
+        <input type="number" id="repMax_SLIDE" value="12" onchange="autoSave()"> <span>inches</span></div>
+    </div>
+
+    <div class="axis-section" id="sec_ARM">
+      <div class="alabel" style="color:#fb923c">Arm (chop down)</div>
+      <div class="axis-row"><label>Axis</label><select id="ax_ARM" onchange="onAxisChange('ARM')"><option value="x" selected>X</option><option value="y">Y</option><option value="z">Z</option></select></div>
+      <div class="axis-row"><label>Test</label><input type="range" min="-90" max="10" value="0" step="0.5" id="sl_ARM" oninput="onSlider('ARM',this.value)"><div class="val" id="sv_ARM">0°</div></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">Limits</label>
+        <input type="number" id="min_ARM" value="-70" onchange="onLimitChange('ARM')"> <span>to</span>
+        <input type="number" id="max_ARM" value="0" onchange="onLimitChange('ARM')"> <span>deg</span></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">= Chop</label>
+        <input type="number" id="repMin_ARM" value="0" onchange="autoSave()"> <span>° (up) to</span>
+        <input type="number" id="repMax_ARM" value="100" onchange="autoSave()"> <span>% (down)</span></div>
+      <button class="pivot-btn" onclick="setPivot('ARM')">Set Pivot from Selection</button>
+    </div>
+
+    <div class="axis-section" id="sec_BLADE">
+      <div class="alabel" style="color:#60a5fa">Blade (spin)</div>
+      <div class="axis-row"><label>Axis</label><select id="ax_BLADE" onchange="onAxisChange('BLADE')"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select></div>
+      <div class="axis-row"><label>Speed</label><input type="range" min="0" max="30" value="0" step="1" id="sl_BLADE" oninput="onSlider('BLADE',this.value)"><div class="val" id="sv_BLADE">0</div></div>
+    </div>
+
+    <div class="axis-section" id="sec_GUARD">
+      <div class="alabel" style="color:#f472b6">Guard (retract)</div>
+      <div class="axis-row"><label>Axis</label><select id="ax_GUARD" onchange="onAxisChange('GUARD')"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select></div>
+      <div class="axis-row"><label>Test</label><input type="range" min="-90" max="90" value="0" step="1" id="sl_GUARD" oninput="onSlider('GUARD',this.value)"><div class="val" id="sv_GUARD">0°</div></div>
+      <div class="limit-row"><label style="font-size:0.55rem;color:#8892b0;min-width:36px">Limits</label>
+        <input type="number" id="min_GUARD" value="0" onchange="onLimitChange('GUARD')"> <span>to</span>
+        <input type="number" id="max_GUARD" value="90" onchange="onLimitChange('GUARD')"> <span>deg</span></div>
+      <button class="pivot-btn" onclick="setPivot('GUARD')">Set Pivot from Selection</button>
+    </div>
+
+    <h2>Wood & Fence Position</h2>
+    <div class="axis-section">
+      <div class="alabel" style="color:#c4956a">Reference Points</div>
+      <div style="font-size:0.6rem;color:#8892b0;margin-bottom:6px">Click the surface to place each point:</div>
+      <button class="pivot-btn" onclick="setRefPoint('bladeContact')" style="margin-bottom:4px">Set Blade Contact Point</button>
+      <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="refBladeInfo">Where blade meets the table surface</div>
+      <button class="pivot-btn" onclick="setRefPoint('fenceface')" style="margin-bottom:4px">Set Fence Face Point</button>
+      <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="refFenceInfo">Front face of the fence (where wood rests against)</div>
+      <button class="pivot-btn" onclick="setRefPoint('tableTop')">Set Table Surface Point</button>
+      <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="refTableInfo">Top of the table where wood sits</div>
+    </div>
+
+    <h2>Laser Line Setup</h2>
+    <div class="axis-section">
+      <div class="alabel" style="color:#ff3333">Blade Laser Projection</div>
+      <div style="font-size:0.6rem;color:#8892b0;margin-bottom:6px">Click a flat face on the saw blade, then the laser plane will project off it.</div>
+      <button class="pivot-btn" onclick="startBladeFacePick()" style="margin-bottom:4px;border-color:#ff3333;color:#ff3333">Click Blade Face to Set Laser</button>
+      <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="laserNormalInfo">Not set — click a face on the blade</div>
+      <div class="axis-row">
+        <label>Show</label>
+        <input type="range" min="0" max="1" step="1" value="0" id="laserToggle" oninput="toggleLaserPreview(this.value)">
+        <div class="val" id="laserToggleVal">Off</div>
+      </div>
+      <div class="axis-row">
+        <label>Size</label>
+        <input type="range" min="0.05" max="2" step="0.05" value="0.5" id="laserSize" oninput="updateLaserPreview()">
+      </div>
+    </div>
+
+    <h2>Save / Load</h2>
+    <div class="info">Auto-saves to browser on every change. Also writes <strong>saw_config.json</strong> on export.</div>
+    <button class="export-btn" onclick="doExport()">Download Config JSON</button>
+    <button class="remaining-btn" style="margin-top:6px" onclick="clearSave()">Clear Saved Data</button>
+  </div>
+</div>
+<div class="autosave-indicator" id="autosaveInd">Saved</div>
+<div class="status" id="status"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.35;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x222233);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
+camera.position.set(5, 4, 7);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+
+// Lighting
+scene.add(new THREE.DirectionalLight(0xffffff, 3.6).translateX(3).translateY(6).translateZ(4));
+scene.add(new THREE.DirectionalLight(0xddeeff, 2.5).translateX(-3).translateY(3).translateZ(-2));
+scene.add(new THREE.DirectionalLight(0xffe8cc, 1.7).translateX(-2).translateY(2).translateZ(4));
+scene.add(new THREE.AmbientLight(0xccccdd, 0.9));
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envS = new THREE.Scene();
+const eC = document.createElement('canvas'); eC.width=512; eC.height=256;
+const ex = eC.getContext('2d');
+const eg = ex.createLinearGradient(0,0,0,256);
+eg.addColorStop(0,'#88aadd'); eg.addColorStop(0.5,'#fff'); eg.addColorStop(1,'#c0c0c8');
+ex.fillStyle=eg; ex.fillRect(0,0,512,256);
+envS.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(eC),side:THREE.BackSide})));
+scene.environment = pmrem.fromScene(envS, 0.04).texture;
+
+const viewport = canvas.parentElement;
+function resize() {
+  const r = viewport.getBoundingClientRect();
+  renderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Data ──
+const groups = {};
+const meshes = [];
+const origMats = {};
+let selected = new Set();
+let gltfScene = null;
+let currentTool = 'click';
+let hierarchyBuilt = false;
+
+const hlMat = new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff0000, emissiveIntensity: 0.4, side: THREE.DoubleSide });
+
+const GROUPS_LIST = ['TURNTABLE','TILT','SLIDE','ARM','BLADE','GUARD'];
+const pivots = {};
+const wrappers = {};
+const pivotMarkers = {}; // visual markers for each pivot
+let pivotTarget = null;  // which group we're placing a pivot for
+const SAVE_KEY = 'cutlist_saw_step_config';
+
+function status(msg) {
+  const el = document.getElementById('status');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 2500);
+}
+
+function updateCounts() {
+  const c = {};
+  Object.values(groups).forEach(g => c[g] = (c[g]||0) + 1);
+  const un = meshes.length - Object.values(groups).filter(g=>g!=='UNASSIGNED').length;
+  document.getElementById('counts').innerHTML =
+    ['TURNTABLE','TILT','SLIDE','ARM','BLADE','GUARD','BASE'].map(g => `<span>${g}: ${c[g]||0}</span>`).join('') +
+    `<span>Unasgn: ${un}</span>`;
+}
+
+function updateSelInfo() {
+  const s = [...selected];
+  if (!s.length) {
+    document.getElementById('selInfo').innerHTML = '<div class="sel-name">Nothing selected</div><div class="sel-detail">Click or box-select parts</div>';
+  } else {
+    const g = groups[s[0].name] || 'UNASSIGNED';
+    document.getElementById('selInfo').innerHTML =
+      `<div class="sel-name">${s.length} part${s.length>1?'s':''} selected</div>` +
+      `<div class="sel-detail">${s.length===1 ? s[0].name + ' | ' + g : 'Shift+click or box-select for more'}</div>`;
+  }
+}
+
+function refreshVisuals() {
+  meshes.forEach(m => {
+    m.material = selected.has(m) ? hlMat : (origMats[m.name] || m.material);
+  });
+  updateSelInfo();
+}
+
+// ── Load ──
+status('Loading...');
+new GLTFLoader().load('miter_saw_step.glb', async (gltf) => {
+  gltfScene = gltf.scene;
+
+  const box = new THREE.Box3().setFromObject(gltfScene);
+  const sz = box.getSize(new THREE.Vector3());
+  const sc = 3 / Math.max(sz.x, sz.y, sz.z);
+  gltfScene.scale.setScalar(sc);
+
+  const sb = new THREE.Box3().setFromObject(gltfScene);
+  const ctr = sb.getCenter(new THREE.Vector3());
+  gltfScene.position.sub(ctr);
+  gltfScene.position.y -= sb.min.y;
+
+  gltfScene.traverse(ch => {
+    if (ch.isMesh) {
+      const fix = m => { m.transparent=false; m.opacity=1; m.depthWrite=true; m.side=THREE.DoubleSide; m.alphaMap=null; m.envMapIntensity=0.8; m.needsUpdate=true; };
+      if (Array.isArray(ch.material)) ch.material.forEach(fix); else if (ch.material) fix(ch.material);
+      origMats[ch.name] = ch.material;
+      meshes.push(ch);
+    }
+  });
+
+  scene.add(gltfScene);
+
+  const fb = new THREE.Box3().setFromObject(gltfScene);
+  const fc = fb.getCenter(new THREE.Vector3());
+  const fs = fb.getSize(new THREE.Vector3());
+  const d = Math.max(fs.x,fs.y,fs.z) * 2.2;
+  controls.target.copy(fc);
+  camera.position.set(fc.x+d*0.6, fc.y+d*0.45, fc.z+d*0.7);
+
+  updateCounts();
+  status(`${meshes.length} parts loaded`);
+
+  // Now restore saved state
+  await loadSaved();
+  meshes.forEach(m => { if (hiddenMeshes.has(m.name)) m.visible = false; });
+  // Restore pivot markers
+  Object.entries(pivots).forEach(([gn, p]) => {
+    const worldP = p.clone();
+    gltfScene.localToWorld(worldP);
+    placePivotMarker(gn, worldP);
+  });
+  // Restore ref point markers
+  const refColors2 = { bladeContact: 0xff3b30, fenceface: 0x0071e3, tableTop: 0x34c759 };
+  const refInfoIds2 = { bladeContact: 'refBladeInfo', fenceface: 'refFenceInfo', tableTop: 'refTableInfo' };
+  Object.entries(refPoints).forEach(([name, p]) => {
+    const worldP = p.clone();
+    gltfScene.localToWorld(worldP);
+    placePivotMarker('ref_' + name, worldP);
+    const marker = pivotMarkers['ref_' + name];
+    if (marker) marker.traverse(c => { if (c.material) c.material.color.set(refColors2[name] || 0xffffff); });
+    const infoEl = document.getElementById(refInfoIds2[name]);
+    if (infoEl) infoEl.textContent = `Set: (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`;
+  });
+  // Apply color overrides
+  Object.entries(colorOverrides).forEach(([name, ov]) => {
+    const mesh = meshes.find(m => m.name === name);
+    if (mesh && origMats[name]) {
+      const mat = origMats[name];
+      if (ov.color) mat.color.set(ov.color);
+      if (ov.metalness !== undefined) mat.metalness = ov.metalness;
+      if (ov.roughness !== undefined) mat.roughness = ov.roughness;
+      mat.needsUpdate = true;
+    }
+  });
+
+  updateCounts();
+});
+
+// ── Tools ──
+window.setTool = function(t) {
+  currentTool = t;
+  document.getElementById('toolClick').classList.toggle('active', t==='click');
+  document.getElementById('toolBox').classList.toggle('active', t==='box');
+  document.getElementById('toolPivot').classList.toggle('active', t==='pivot');
+  controls.enabled = (t === 'click');
+  if (t === 'pivot' && !pivotTarget) {
+    status('Click a pivot button first, then click surface to place it');
+  }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'b' || e.key === 'B') window.setTool('box');
+  if (e.key === 'p' || e.key === 'P') window.setTool('pivot');
+  if (e.key === 'h' || e.key === 'H') window.hideSelected();
+  if (e.key === 'Escape') { window.setTool('click'); pivotTarget = null; selected.clear(); refreshVisuals(); }
+  if (e.key === 'a' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.selectAll(); }
+});
+
+// ── Click select ──
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (currentTool === 'box') { startBoxSelect(e); return; }
+
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const visibleMeshes = meshes.filter(m => m.visible);
+  const hits = raycaster.intersectObjects(visibleMeshes, false);
+
+  // Pivot placement mode
+  if (currentTool === 'pivot' && pivotTarget && hits.length) {
+    const point = hits[0].point.clone();
+    gltfScene.worldToLocal(point);
+    pivots[pivotTarget] = point;
+    placePivotMarker(pivotTarget, hits[0].point.clone());
+    autoSave();
+    status(`${pivotTarget} pivot placed`);
+    if (hierarchyBuilt) window.buildAndTest();
+    return;
+  }
+
+  // Blade face pick mode — get face normal from the clicked triangle
+  if (currentTool === 'pivot' && bladeFacePickMode && hits.length) {
+    const hit = hits[0];
+    // Get the face normal in world space
+    const faceNormal = hit.face.normal.clone();
+    // Transform normal from object local space to world space
+    const normalMatrix = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld);
+    faceNormal.applyMatrix3(normalMatrix).normalize();
+
+    // Store in model-local space (remove gltfScene rotation)
+    const invRotation = gltfScene.quaternion.clone().invert();
+    faceNormal.applyQuaternion(invRotation);
+
+    bladeFaceNormal = faceNormal.clone();
+    bladeFacePickMode = false;
+
+    document.getElementById('laserNormalInfo').textContent =
+      `Normal: (${faceNormal.x.toFixed(3)}, ${faceNormal.y.toFixed(3)}, ${faceNormal.z.toFixed(3)})`;
+
+    // Auto-enable preview
+    document.getElementById('laserToggle').value = 1;
+    laserPreviewOn = true;
+    document.getElementById('laserToggleVal').textContent = 'On';
+    updateLaserPreview();
+
+    window.setTool('click');
+    autoSave();
+    status('Blade face normal captured — laser plane shown');
+    return;
+  }
+
+  // Reference point placement mode
+  if (currentTool === 'pivot' && refPointTarget && hits.length) {
+    const point = hits[0].point.clone();
+    gltfScene.worldToLocal(point);
+    refPoints[refPointTarget] = point;
+
+    // Visual marker
+    const colors = { bladeContact: 0xff3b30, fenceface: 0x0071e3, tableTop: 0x34c759 };
+    placePivotMarker('ref_' + refPointTarget, hits[0].point.clone());
+    // Override marker color
+    const marker = pivotMarkers['ref_' + refPointTarget];
+    if (marker) marker.traverse(c => { if (c.material) c.material.color.set(colors[refPointTarget] || 0xffffff); });
+
+    const infoEl = document.getElementById({bladeContact:'refBladeInfo', fenceface:'refFenceInfo', tableTop:'refTableInfo'}[refPointTarget]);
+    if (infoEl) infoEl.textContent = `Set: (${point.x.toFixed(1)}, ${point.y.toFixed(1)}, ${point.z.toFixed(1)})`;
+
+    autoSave();
+    status(`${refPointTarget} point set`);
+    refPointTarget = null;
+    window.setTool('click');
+    return;
+  }
+
+  // Normal click select
+  if (currentTool !== 'click') return;
+  if (hits.length) {
+    const m = hits[0].object;
+    if (e.shiftKey) { selected.has(m) ? selected.delete(m) : selected.add(m); }
+    else { selected.clear(); selected.add(m); }
+  } else if (!e.shiftKey) { selected.clear(); }
+  refreshVisuals();
+});
+
+// ── Box select ──
+let boxStart = null;
+const selBox = document.getElementById('selBox');
+
+function startBoxSelect(e) {
+  boxStart = { x: e.clientX, y: e.clientY };
+  selBox.style.display = 'block';
+  selBox.style.left = e.clientX + 'px';
+  selBox.style.top = e.clientY + 'px';
+  selBox.style.width = '0'; selBox.style.height = '0';
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!boxStart) return;
+  const x = Math.min(boxStart.x, e.clientX);
+  const y = Math.min(boxStart.y, e.clientY);
+  const w = Math.abs(e.clientX - boxStart.x);
+  const h = Math.abs(e.clientY - boxStart.y);
+  const vr = viewport.getBoundingClientRect();
+  selBox.style.left = (x - vr.left) + 'px';
+  selBox.style.top = (y - vr.top) + 'px';
+  selBox.style.width = w + 'px';
+  selBox.style.height = h + 'px';
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (!boxStart) return;
+  const rect = canvas.getBoundingClientRect();
+  const x1 = Math.min(boxStart.x, e.clientX);
+  const y1 = Math.min(boxStart.y, e.clientY);
+  const x2 = Math.max(boxStart.x, e.clientX);
+  const y2 = Math.max(boxStart.y, e.clientY);
+  boxStart = null;
+  selBox.style.display = 'none';
+
+  if (x2 - x1 < 5 && y2 - y1 < 5) return; // too small, ignore
+
+  // Project all mesh centers to screen, check if inside box
+  if (!e.shiftKey) selected.clear();
+  const projVec = new THREE.Vector3();
+  meshes.forEach(m => {
+    const box3 = new THREE.Box3().setFromObject(m);
+    box3.getCenter(projVec);
+    projVec.project(camera);
+    const sx = (projVec.x * 0.5 + 0.5) * rect.width + rect.left;
+    const sy = (-projVec.y * 0.5 + 0.5) * rect.height + rect.top;
+    if (sx >= x1 && sx <= x2 && sy >= y1 && sy <= y2 && projVec.z < 1) {
+      selected.add(m);
+    }
+  });
+  refreshVisuals();
+  status(`Box selected ${selected.size} parts`);
+});
+
+// ── Smart selection tools ──
+window.selectSameColor = function() {
+  if (!selected.size) { status('Select one part first'); return; }
+  const ref = [...selected][0];
+  const refMat = origMats[ref.name];
+  if (!refMat || !refMat.color) return;
+  const rc = refMat.color;
+
+  meshes.forEach(m => {
+    const mat = origMats[m.name];
+    if (!mat || !mat.color) return;
+    const c = mat.color;
+    // Match if color is very similar (within threshold)
+    if (Math.abs(c.r-rc.r) < 0.05 && Math.abs(c.g-rc.g) < 0.05 && Math.abs(c.b-rc.b) < 0.05) {
+      selected.add(m);
+    }
+  });
+  refreshVisuals();
+  status(`Selected ${selected.size} parts with same color`);
+};
+
+window.selectAll = function() {
+  meshes.forEach(m => selected.add(m));
+  refreshVisuals();
+  status(`Selected all ${selected.size} parts`);
+};
+
+window.invertSelection = function() {
+  const newSel = new Set();
+  meshes.forEach(m => { if (!selected.has(m)) newSel.add(m); });
+  selected = newSel;
+  refreshVisuals();
+  status(`Inverted: ${selected.size} selected`);
+};
+
+window.selectGroup = function(g) {
+  selected.clear();
+  meshes.forEach(m => {
+    const mg = groups[m.name] || 'UNASSIGNED';
+    if (mg === g) selected.add(m);
+  });
+  refreshVisuals();
+  status(`Selected ${selected.size} ${g} parts`);
+};
+
+// ── Color/Material ──
+const colorOverrides = {}; // meshName -> { color, metalness, roughness }
+
+function ensureUniqueMaterial(mesh) {
+  // Clone material so changes don't affect other meshes sharing it
+  if (mesh.material) {
+    mesh.material = mesh.material.clone();
+    origMats[mesh.name] = mesh.material;
+  }
+}
+
+window.applyColor = function() {
+  if (!selected.size) { status('Select parts first'); return; }
+  const hex = document.getElementById('partColor').value;
+  const color = new THREE.Color(hex);
+  selected.forEach(m => {
+    ensureUniqueMaterial(m);
+    m.material.color.copy(color);
+    m.material.needsUpdate = true;
+    colorOverrides[m.name] = { color: hex, metalness: m.material.metalness, roughness: m.material.roughness };
+  });
+  selected.clear(); refreshVisuals();
+  autoSave();
+  status('Color applied');
+};
+
+window.applyMetalness = function() {
+  if (!selected.size) { status('Select parts first'); return; }
+  selected.forEach(m => {
+    ensureUniqueMaterial(m);
+    m.material.metalness = 0.8; m.material.roughness = 0.2; m.material.needsUpdate = true;
+    if (!colorOverrides[m.name]) colorOverrides[m.name] = {};
+    colorOverrides[m.name].metalness = 0.8;
+    colorOverrides[m.name].roughness = 0.2;
+  });
+  selected.clear(); refreshVisuals();
+  autoSave();
+  status('Metallic applied');
+};
+
+window.applyMatte = function() {
+  if (!selected.size) { status('Select parts first'); return; }
+  selected.forEach(m => {
+    ensureUniqueMaterial(m);
+    m.material.metalness = 0.05; m.material.roughness = 0.7; m.material.needsUpdate = true;
+    if (!colorOverrides[m.name]) colorOverrides[m.name] = {};
+    colorOverrides[m.name].metalness = 0.05;
+    colorOverrides[m.name].roughness = 0.7;
+  });
+  selected.clear(); refreshVisuals();
+  autoSave();
+  status('Matte applied');
+};
+
+// ── Assign ──
+window.assignGroup = function(g) {
+  if (!selected.size) { status('Select parts first'); return; }
+  selected.forEach(m => {
+    if (g === 'UNASSIGNED') delete groups[m.name];
+    else groups[m.name] = g;
+    m.material = origMats[m.name] || m.material;
+  });
+  selected.clear();
+  refreshVisuals(); updateCounts();
+  hierarchyBuilt = false;
+  autoSave();
+  status(`Assigned ${g}`);
+};
+
+window.allRemainingBase = function() {
+  let n = 0;
+  meshes.forEach(m => { if (!groups[m.name]) { groups[m.name] = 'BASE'; n++; } });
+  updateCounts(); hierarchyBuilt = false;
+  autoSave();
+  status(`${n} → BASE`);
+};
+
+// ── Auto-save / load ──
+let bladeSpeed = 0;
+
+function autoSave() {
+  const config = buildConfig();
+  localStorage.setItem(SAVE_KEY, JSON.stringify(config));
+  const ind = document.getElementById('autosaveInd');
+  ind.classList.add('show');
+  clearTimeout(ind._t); ind._t = setTimeout(() => ind.classList.remove('show'), 1000);
+}
+
+function buildConfig() {
+  const config = { groups: {}, axes: {}, pivots: {}, limits: {}, hidden: [...hiddenMeshes], refPoints: {},
+    colorOverrides: Object.keys(colorOverrides).length > 0 ? colorOverrides : undefined,
+    laser: bladeFaceNormal ? {
+      normal: { x: bladeFaceNormal.x, y: bladeFaceNormal.y, z: bladeFaceNormal.z },
+    } : {}
+  };
+  Object.entries(refPoints).forEach(([name, p]) => {
+    config.refPoints[name] = { x: p.x, y: p.y, z: p.z };
+  });
+  meshes.forEach(m => config.groups[m.name] = groups[m.name] || 'BASE');
+  GROUPS_LIST.forEach(gn => {
+    const axEl = document.getElementById('ax_' + gn);
+    config.axes[gn] = {
+      axis: axEl ? axEl.value : 'y',
+      type: gn === 'SLIDE' ? 'translate' : gn === 'BLADE' ? 'spin' : 'rotate',
+    };
+    if (pivots[gn]) config.pivots[gn] = { x: pivots[gn].x, y: pivots[gn].y, z: pivots[gn].z };
+
+    // Limits
+    const minEl = document.getElementById('min_' + gn);
+    const maxEl = document.getElementById('max_' + gn);
+    const repMinEl = document.getElementById('repMin_' + gn);
+    const repMaxEl = document.getElementById('repMax_' + gn);
+    if (minEl && maxEl) {
+      config.limits[gn] = {
+        min: parseFloat(minEl.value),
+        max: parseFloat(maxEl.value),
+        repMin: repMinEl ? parseFloat(repMinEl.value) : undefined,
+        repMax: repMaxEl ? parseFloat(repMaxEl.value) : undefined,
+      };
+    }
+  });
+  return config;
+}
+
+async function loadSaved() {
+  let raw = localStorage.getItem(SAVE_KEY);
+  // Fallback: load from saw_config.json if localStorage is empty
+  if (!raw) {
+    try {
+      const resp = await fetch('saw_config.json?' + Date.now());
+      if (resp.ok) {
+        raw = await resp.text();
+        console.log('Loaded config from saw_config.json');
+      }
+    } catch(e) {}
+  }
+  if (!raw) return;
+  try {
+    const config = JSON.parse(raw);
+    // Restore groups
+    if (config.groups) {
+      Object.entries(config.groups).forEach(([name, g]) => {
+        if (g !== 'BASE' || !groups[name]) groups[name] = g;
+      });
+    }
+    // Restore axes
+    if (config.axes) {
+      GROUPS_LIST.forEach(gn => {
+        if (config.axes[gn]) {
+          const axEl = document.getElementById('ax_' + gn);
+          if (axEl) axEl.value = config.axes[gn].axis;
+        }
+      });
+    }
+    // Restore pivots
+    if (config.pivots) {
+      Object.entries(config.pivots).forEach(([gn, p]) => {
+        pivots[gn] = new THREE.Vector3(p.x, p.y, p.z);
+      });
+    }
+    // Restore limits
+    if (config.limits) {
+      Object.entries(config.limits).forEach(([gn, lim]) => {
+        const minEl = document.getElementById('min_' + gn);
+        const maxEl = document.getElementById('max_' + gn);
+        const repMinEl = document.getElementById('repMin_' + gn);
+        const repMaxEl = document.getElementById('repMax_' + gn);
+        const slEl = document.getElementById('sl_' + gn);
+        if (minEl && lim.min !== undefined) minEl.value = lim.min;
+        if (maxEl && lim.max !== undefined) maxEl.value = lim.max;
+        if (repMinEl && lim.repMin !== undefined) repMinEl.value = lim.repMin;
+        if (repMaxEl && lim.repMax !== undefined) repMaxEl.value = lim.repMax;
+        if (slEl && minEl && maxEl) { slEl.min = lim.min; slEl.max = lim.max; }
+      });
+    }
+    // Restore hidden
+    if (config.hidden) {
+      config.hidden.forEach(name => hiddenMeshes.add(name));
+    }
+    // Restore ref points
+    if (config.refPoints) {
+      Object.entries(config.refPoints).forEach(([name, p]) => {
+        refPoints[name] = new THREE.Vector3(p.x, p.y, p.z);
+      });
+    }
+    // Restore color overrides
+    if (config.colorOverrides) {
+      Object.entries(config.colorOverrides).forEach(([name, ov]) => {
+        colorOverrides[name] = ov;
+      });
+    }
+
+    // Restore laser normal
+    if (config.laser?.normal) {
+      bladeFaceNormal = new THREE.Vector3(config.laser.normal.x, config.laser.normal.y, config.laser.normal.z);
+      document.getElementById('laserNormalInfo').textContent =
+        `Normal: (${bladeFaceNormal.x.toFixed(3)}, ${bladeFaceNormal.y.toFixed(3)}, ${bladeFaceNormal.z.toFixed(3)})`;
+    }
+    updateCounts();
+    status('Restored saved config');
+  } catch(e) { console.warn('Failed to load saved config', e); }
+}
+
+window.clearSave = function() {
+  localStorage.removeItem(SAVE_KEY);
+  status('Saved data cleared — refresh to start fresh');
+};
+
+// ── Build hierarchy for testing ──
+window.buildAndTest = function() {
+  Object.values(wrappers).forEach(w => {
+    while (w.children.length) gltfScene.attach(w.children[0]);
+    if (w.parent) w.parent.remove(w);
+  });
+  for (const k in wrappers) delete wrappers[k];
+
+  GROUPS_LIST.forEach(n => { wrappers[n] = new THREE.Group(); wrappers[n].name = n; });
+
+  gltfScene.add(wrappers.TURNTABLE);
+  wrappers.TURNTABLE.add(wrappers.TILT);
+  wrappers.TILT.add(wrappers.SLIDE);
+  wrappers.SLIDE.add(wrappers.ARM);
+  wrappers.ARM.add(wrappers.BLADE);
+  wrappers.ARM.add(wrappers.GUARD);
+
+  GROUPS_LIST.forEach(n => { if (pivots[n]) wrappers[n].position.copy(pivots[n]); });
+
+  meshes.forEach(m => {
+    const g = groups[m.name];
+    if (g && wrappers[g]) wrappers[g].attach(m);
+  });
+
+  hierarchyBuilt = true;
+
+  // Reset sliders to 0
+  GROUPS_LIST.forEach(gn => {
+    const sl = document.getElementById('sl_' + gn);
+    if (sl) sl.value = 0;
+    const sv = document.getElementById('sv_' + gn);
+    if (sv) sv.textContent = gn === 'SLIDE' ? '0' : '0°';
+  });
+  bladeSpeed = 0;
+
+  status('Hierarchy built — use sliders to test');
+};
+
+// ── Axis controls ──
+window.onAxisChange = function(gn) { autoSave(); };
+
+window.onLimitChange = function(gn) {
+  const minEl = document.getElementById('min_' + gn);
+  const maxEl = document.getElementById('max_' + gn);
+  const sl = document.getElementById('sl_' + gn);
+  if (sl && minEl && maxEl) {
+    sl.min = parseFloat(minEl.value);
+    sl.max = parseFloat(maxEl.value);
+  }
+  autoSave();
+};
+
+window.onSlider = function(gn, v) {
+  v = parseFloat(v);
+  const sv = document.getElementById('sv_' + gn);
+  if (gn === 'BLADE') {
+    sv.textContent = v;
+    bladeSpeed = v;
+    return;
+  }
+  if (gn === 'SLIDE') {
+    sv.textContent = v.toFixed(2);
+  } else {
+    sv.textContent = v + '°';
+  }
+
+  if (!wrappers[gn]) return;
+  const axis = document.getElementById('ax_' + gn).value;
+
+  if (gn === 'SLIDE') {
+    wrappers[gn].position.set(0, 0, 0);
+    if (pivots[gn]) wrappers[gn].position.copy(pivots[gn]);
+    wrappers[gn].position[axis] += v;
+  } else {
+    wrappers[gn].rotation.set(0, 0, 0);
+    wrappers[gn].rotation[axis] = v * Math.PI / 180;
+  }
+};
+
+window.setPivot = function(groupName) {
+  pivotTarget = groupName;
+  refPointTarget = null;
+  window.setTool('pivot');
+  status(`Click on the surface where ${groupName} pivots`);
+};
+
+// ── Reference points for wood/fence placement ──
+const refPoints = {};
+let refPointTarget = null;
+
+window.setRefPoint = function(name) {
+  refPointTarget = name;
+  pivotTarget = null;
+  window.setTool('pivot');
+  const labels = { bladeContact: 'blade contact', fenceface: 'fence face', tableTop: 'table surface' };
+  status(`Click on the ${labels[name] || name}`);
+};
+
+function placePivotMarker(groupName, worldPos) {
+  // Remove old marker
+  if (pivotMarkers[groupName]) {
+    scene.remove(pivotMarkers[groupName]);
+  }
+
+  // Color per group
+  const colors = { TURNTABLE: 0x4ade80, TILT: 0x38bdf8, SLIDE: 0xa78bfa, ARM: 0xfb923c, BLADE: 0x60a5fa, GUARD: 0xf472b6 };
+  const color = colors[groupName] || 0xffffff;
+
+  // Create a pin: sphere + line
+  const group = new THREE.Group();
+  group.name = 'pivot_' + groupName;
+
+  // Sphere at pivot point
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.015, 16, 16),
+    new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 })
+  );
+  sphere.renderOrder = 999;
+  group.add(sphere);
+
+  // Ring to show rotation plane
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.04, 0.003, 8, 32),
+    new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.6 })
+  );
+  ring.renderOrder = 999;
+
+  // Orient ring based on axis
+  const axEl = document.getElementById('ax_' + groupName);
+  const axis = axEl ? axEl.value : 'y';
+  if (axis === 'x') ring.rotation.y = Math.PI / 2;
+  else if (axis === 'z') ring.rotation.x = Math.PI / 2;
+  // y = default orientation
+
+  group.add(ring);
+
+  // Vertical pin line
+  const lineMat = new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.5 });
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0.08, 0),
+  ]);
+  const line = new THREE.Line(lineGeo, lineMat);
+  line.renderOrder = 999;
+  group.add(line);
+
+  group.position.copy(worldPos);
+  scene.add(group);
+  pivotMarkers[groupName] = group;
+}
+
+// ── Hide/Show ──
+const hiddenMeshes = new Set();
+
+window.hideSelected = function() {
+  selected.forEach(m => { m.visible = false; hiddenMeshes.add(m.name); });
+  selected.clear();
+  refreshVisuals();
+  autoSave();
+  status(`Hidden ${hiddenMeshes.size} parts`);
+};
+
+window.showAllParts = function() {
+  meshes.forEach(m => { m.visible = true; });
+  hiddenMeshes.clear();
+  refreshVisuals();
+  autoSave();
+  status('All parts visible');
+};
+
+// ── Laser Preview ──
+let laserPreviewGroup = null;
+let laserPreviewOn = false;
+let bladeFaceNormal = null; // stored in model-local space
+let bladeFacePickMode = false;
+
+window.startBladeFacePick = function() {
+  bladeFacePickMode = true;
+  window.setTool('pivot'); // reuse pivot tool mode for clicking
+  status('Click a flat face on the saw blade');
+};
+
+window.toggleLaserPreview = function(v) {
+  laserPreviewOn = parseInt(v) === 1;
+  document.getElementById('laserToggleVal').textContent = laserPreviewOn ? 'On' : 'Off';
+  if (!laserPreviewOn && laserPreviewGroup) {
+    if (laserPreviewGroup.parent) laserPreviewGroup.parent.remove(laserPreviewGroup);
+    laserPreviewGroup = null;
+  }
+  if (laserPreviewOn) updateLaserPreview();
+};
+
+window.updateLaserPreview = function() {
+  if (!laserPreviewOn || !gltfScene || !bladeFaceNormal) return;
+
+  if (laserPreviewGroup) {
+    if (laserPreviewGroup.parent) laserPreviewGroup.parent.remove(laserPreviewGroup);
+  }
+  laserPreviewGroup = new THREE.Group();
+
+  const size = parseFloat(document.getElementById('laserSize').value);
+  const modelScale = gltfScene.scale.x;
+
+  // Blade contact in world
+  let bladeWorldPos = new THREE.Vector3(0, 0, 0);
+  if (refPoints.bladeContact) {
+    bladeWorldPos = refPoints.bladeContact.clone().multiplyScalar(modelScale);
+    bladeWorldPos.applyEuler(gltfScene.rotation);
+    bladeWorldPos.add(gltfScene.position);
+  }
+
+  // Create plane aligned to the blade face normal
+  const planeGeo = new THREE.PlaneGeometry(size, size);
+  const planeMat = new THREE.MeshBasicMaterial({
+    color: 0xff0000, transparent: true, opacity: 0.12,
+    side: THREE.DoubleSide, depthTest: false
+  });
+  const plane = new THREE.Mesh(planeGeo, planeMat);
+
+  // Align plane normal to the stored face normal
+  // PlaneGeometry default normal is (0,0,1)
+  const defaultNormal = new THREE.Vector3(0, 0, 1);
+  const quat = new THREE.Quaternion().setFromUnitVectors(defaultNormal, bladeFaceNormal.clone().normalize());
+  plane.quaternion.copy(quat);
+  plane.position.set(0, 0, 0);
+
+  // Cross lines for visibility
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.8, depthTest: false });
+
+  // Two perpendicular lines in the plane
+  const up = new THREE.Vector3(0, 1, 0);
+  const inPlane1 = new THREE.Vector3().crossVectors(bladeFaceNormal, up).normalize();
+  if (inPlane1.length() < 0.01) inPlane1.set(1, 0, 0); // fallback if normal is vertical
+  const inPlane2 = new THREE.Vector3().crossVectors(bladeFaceNormal, inPlane1).normalize();
+
+  const halfSize = size / 2;
+  [inPlane1, inPlane2].forEach(dir => {
+    const p1 = dir.clone().multiplyScalar(halfSize);
+    const p2 = dir.clone().multiplyScalar(-halfSize);
+    const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+    laserPreviewGroup.add(new THREE.Line(geo, lineMat));
+  });
+
+  laserPreviewGroup.add(plane);
+
+  // Parent to TILT wrapper so it follows turntable + tilt rotation
+  const tiltRef = wrappers.TILT || wrappers.TURNTABLE;
+  if (tiltRef) {
+    // Convert blade world pos to tilt-local
+    const localPos = bladeWorldPos.clone();
+    tiltRef.worldToLocal(localPos);
+    laserPreviewGroup.position.copy(localPos);
+    tiltRef.add(laserPreviewGroup);
+  } else {
+    laserPreviewGroup.position.copy(bladeWorldPos);
+    scene.add(laserPreviewGroup);
+  }
+};
+
+// ── Export ──
+window.doExport = function() {
+  const config = buildConfig();
+  const json = JSON.stringify(config, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'saw_config.json';
+  a.click();
+  status('Config downloaded!');
+  console.log(json);
+};
+
+// ── Render ──
+function animate() {
+  requestAnimationFrame(animate);
+  if (wrappers.BLADE && bladeSpeed > 0) {
+    const axis = document.getElementById('ax_BLADE').value;
+    wrappers.BLADE.rotation[axis] += bladeSpeed * 0.016;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// Saved state is now restored inside the model load callback above
+</script>
+</body></html>

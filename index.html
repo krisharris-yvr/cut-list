@@ -1,0 +1,3241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CutList</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f2f2f7;
+    --text: #1d1d1f;
+    --text-dim: #86868b;
+    --surface: transparent;
+    --card: white;
+    --card-hover: #f5f5f7;
+    --border: rgba(0,0,0,0.06);
+    --input-bg: #fafafa;
+    --input-border: #e8e8ed;
+    --pill-bg: #e8e8ed;
+    --pill-active-bg: white;
+    --pill-active-text: #1d1d1f;
+    --scene-bg: #e8e8ed;
+    --readout-bg: rgba(255,255,255,0.88);
+    --accent: #0071e3;
+    --accent2: #34c759;
+    --warn: #ff9f0a;
+    --danger: #ff3b30;
+    --btn-bg: #1d1d1f;
+    --btn-text: white;
+    --idx-bg: #f2f2f7;
+    --three-bg: 0xe8e8ed;
+  }
+
+  [data-theme="dark"] {
+    --bg: #111118;
+    --text: #e8e8ed;
+    --text-dim: #8892b0;
+    --surface: transparent;
+    --card: #1a1a2e;
+    --card-hover: #222240;
+    --border: rgba(255,255,255,0.08);
+    --input-bg: #16213e;
+    --input-border: rgba(255,255,255,0.12);
+    --pill-bg: #1a1a2e;
+    --pill-active-bg: #0f3460;
+    --pill-active-text: #e8e8ed;
+    --scene-bg: #1a1a2e;
+    --readout-bg: rgba(26,26,46,0.88);
+    --accent: #64ffda;
+    --accent2: #4ade80;
+    --warn: #ffd93d;
+    --danger: #ff6b6b;
+    --btn-bg: #64ffda;
+    --btn-text: #1a1a2e;
+    --idx-bg: #0f3460;
+    --three-bg: 0x1a1a2e;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout ── */
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: 1fr;
+    height: 100vh;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  }
+
+  .unit-pills {
+    display: flex;
+    background: #e8e8ed;
+    border-radius: 8px;
+    padding: 2px;
+    align-self: flex-end;
+    margin-bottom: 10px;
+  }
+
+  .unit-pill {
+    padding: 4px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #86868b;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .unit-pill.active {
+    background: white;
+    color: #1d1d1f;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  /* ── Main Panel (left) ── */
+  .main-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Info bar */
+  .info-bar {
+    display: flex;
+    gap: 1px;
+    padding: 10px 16px;
+  }
+
+  .info-card {
+    background: white;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .info-card:first-child { border-radius: 12px 0 0 12px; }
+  .info-card:last-child { border-radius: 0 12px 12px 0; }
+
+  .info-card .ic-label {
+    font-size: 0.55rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #86868b;
+  }
+
+  .info-card .ic-value {
+    font-size: 1.6rem;
+    font-weight: 300;
+    color: #1d1d1f;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+
+  .info-card .ic-unit {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: #86868b;
+  }
+
+  .info-card.primary { flex: 0 0 auto; }
+  .info-card.primary .ic-value {
+    font-size: 2.4rem;
+    letter-spacing: -2px;
+  }
+
+  .info-card .ic-small {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1d1d1f;
+  }
+
+  .info-card.stat { flex: 1; }
+  .info-card.stat .ic-value { font-size: 1.1rem; font-weight: 700; }
+  .info-card.stat.accent .ic-value { color: #0071e3; }
+  .info-card.stat.warn .ic-value { color: #ff9f0a; }
+
+  /* 3D Scene */
+  .scene-wrap {
+    flex: 1;
+    margin: 16px 36px 20px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    background: #e8e8ed;
+    min-height: 300px;
+  }
+
+  #threeCanvas { width: 100%; height: 100%; display: block; }
+
+  .scene-badge-left {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 8px 14px;
+    pointer-events: none;
+  }
+  .scene-badge-left .orient-label {
+    font-size: 0.62rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: #86868b;
+  }
+
+  .scene-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(8px);
+    color: white;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    pointer-events: none;
+  }
+
+  .cut-btn-float {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    background: #1d1d1f;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.3px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cut-btn-float:hover { background: #0071e3; transform: scale(1.03); }
+  .cut-btn-float svg { width: 14px; height: 14px; }
+
+  /* ── Side Panel (right) ── */
+  .side-panel {
+    background: transparent;
+    border-left: 1px solid rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .side-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+
+  .side-title {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #86868b;
+  }
+
+  /* Add cut form */
+  .add-form {
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.62rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #86868b;
+    margin-bottom: 4px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    border: 1.5px solid #e8e8ed;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    color: #1d1d1f;
+    outline: none;
+    background: #fafafa;
+    transition: all 0.15s;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: #0071e3;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(0,113,227,0.1);
+  }
+
+  .field select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2386868b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+    cursor: pointer;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 8px;
+  }
+  .field-row .field { flex: 1; }
+  .field-row .field.narrow { flex: 0 0 70px; }
+
+  .orient-pills {
+    display: flex;
+    gap: 6px;
+  }
+
+  .orient-pill {
+    flex: 1;
+    padding: 8px;
+    border: 1.5px solid #e8e8ed;
+    background: #fafafa;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #86868b;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .orient-pill.active {
+    border-color: #0071e3;
+    background: rgba(0,113,227,0.05);
+    color: #0071e3;
+  }
+
+  .orient-pill svg { display: block; margin: 0 auto 3px; }
+
+  .add-btn {
+    width: 100%;
+    padding: 12px;
+    background: #1d1d1f;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    margin-top: 12px;
+  }
+
+  .add-btn:hover { background: #0071e3; }
+
+  /* Cut list */
+  .cut-list-header {
+    padding: 16px 24px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .cut-list-title {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #86868b;
+  }
+
+  .cut-list-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 24px 20px;
+  }
+
+  .cut-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1.5px solid transparent;
+  }
+
+  .cut-item:hover { background: #f5f5f7; }
+
+  .cut-item.active {
+    background: rgba(0,113,227,0.05);
+    border-color: #0071e3;
+  }
+
+  .cut-item.done { opacity: 0.35; }
+  .cut-item.done .cut-name { text-decoration: line-through; }
+
+  .cut-idx {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #f2f2f7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #86868b;
+    flex-shrink: 0;
+    margin-right: 12px;
+  }
+
+  .cut-item.active .cut-idx {
+    background: #0071e3;
+    color: white;
+  }
+
+  .cut-body { flex: 1; min-width: 0; }
+  .cut-name { font-size: 0.88rem; font-weight: 600; color: #1d1d1f; }
+  .cut-meta {
+    font-size: 0.68rem;
+    color: #86868b;
+    margin-top: 1px;
+    font-weight: 500;
+  }
+
+  .cut-dim {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1d1d1f;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+
+  .cut-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  .act-btn {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: #f2f2f7;
+    color: #86868b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+  .act-btn:hover { background: #e8e8ed; color: #1d1d1f; }
+  .act-btn.check { color: #34c759; }
+  .act-btn.check:hover { background: #34c759; color: white; }
+  .act-btn.undo { color: #ff9f0a; }
+  .act-btn.del:hover { background: #ff3b30; color: white; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #86868b;
+    font-size: 0.85rem;
+  }
+
+  /* Project nav */
+  .proj-nav {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .proj-back {
+    background: none; border: none; color: #0071e3;
+    font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; padding: 4px 0; display: flex; align-items: center;
+  }
+  .proj-current {
+    flex: 1; font-size: 0.78rem; font-weight: 700; color: #1d1d1f; text-align: center;
+  }
+
+  /* Project cards */
+  .proj-item {
+    display: flex; align-items: center; padding: 14px 16px;
+    border-radius: 12px; margin-bottom: 6px; cursor: pointer;
+    transition: all 0.15s; background: #1c3d5a; border: 1.5px solid transparent;
+  }
+  .proj-item:hover { background: #24506e; }
+  .proj-item .proj-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; margin-right: 12px; flex-shrink: 0;
+  }
+  .proj-item .proj-body { flex: 1; min-width: 0; }
+  .proj-item .proj-name { font-size: 0.9rem; font-weight: 600; color: white; }
+  .proj-item .proj-meta { font-size: 0.68rem; color: rgba(255,255,255,0.5); margin-top: 1px; }
+  .proj-item .proj-del {
+    width: 24px; height: 24px; border-radius: 6px; border: none;
+    background: transparent; color: rgba(255,255,255,0.3); cursor: pointer;
+    font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
+  }
+  .proj-item .proj-del:hover { background: #ff3b30; color: white; }
+
+  .proj-add {
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px; border-radius: 12px; margin-bottom: 6px;
+    cursor: pointer; border: 1.5px dashed rgba(0,113,227,0.3);
+    background: transparent; color: #0071e3; font-size: 0.78rem;
+    font-weight: 600; font-family: inherit; width: 100%; transition: all 0.15s;
+  }
+  .proj-add:hover { border-color: #0071e3; background: rgba(0,113,227,0.05); }
+
+  /* Toast */
+  /* ── Scene Readouts ── */
+  .scene-readouts {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .readout {
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 10px;
+    padding: 8px 14px;
+    text-align: right;
+    min-width: 100px;
+  }
+
+  .readout .ro-label {
+    font-size: 0.55rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #86868b;
+  }
+
+  .readout .ro-value {
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: #1d1d1f;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+
+  .readout .ro-unit {
+    font-size: 1.4rem;
+    font-weight: 300;
+    color: #86868b;
+    vertical-align: top;
+    line-height: 1;
+  }
+
+  .readout.primary .ro-value {
+    font-size: 2.4rem;
+    letter-spacing: -2px;
+  }
+
+  .readout.primary .ro-unit {
+    font-size: 1.6rem;
+  }
+
+  /* ── Camera Keyframes ── */
+  .cam-toggle {
+    position: absolute; bottom: 14px; left: 14px;
+    background: rgba(255,255,255,0.85); backdrop-filter: blur(10px);
+    border: none; border-radius: 8px; padding: 5px 10px;
+    font-size: 0.62rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: #86868b; cursor: pointer; font-family: inherit; z-index: 10;
+  }
+
+  .cam-panel {
+    position: absolute; bottom: 44px; left: 14px;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+    border-radius: 12px; padding: 12px; width: 220px; z-index: 10;
+    display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+  .cam-panel.open { display: block; }
+  .cam-panel h3 {
+    font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1.5px;
+    color: #86868b; margin-bottom: 8px;
+  }
+
+  .cam-save-row { display: flex; gap: 4px; margin-bottom: 8px; }
+  .cam-save-row input {
+    flex: 1; border: 1.5px solid #d1d1d6; border-radius: 6px;
+    padding: 5px 8px; font-size: 0.72rem; font-family: inherit;
+    color: #1d1d1f; outline: none;
+  }
+  .cam-save-row input:focus { border-color: #0071e3; }
+  .cam-save-row button {
+    padding: 5px 10px; background: #1d1d1f; color: white; border: none;
+    border-radius: 6px; font-size: 0.68rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+
+  .cam-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
+  .cam-key {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 8px; background: #f2f2f7; border-radius: 8px;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .cam-key:hover { background: #e8e8ed; }
+  .cam-key .cam-num { font-size: 0.6rem; color: #86868b; font-weight: 700; width: 16px; }
+  .cam-key .cam-name { flex: 1; font-size: 0.72rem; font-weight: 600; color: #1d1d1f; }
+  .cam-key .cam-del {
+    width: 18px; height: 18px; border-radius: 4px; border: none;
+    background: transparent; color: #86868b; cursor: pointer; font-size: 0.7rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cam-key .cam-del:hover { background: #ff3b30; color: white; }
+
+  .cam-export {
+    width: 100%; padding: 5px; background: transparent; color: #0071e3;
+    border: 1px solid #0071e3; border-radius: 6px; font-size: 0.62rem;
+    font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1d1d1f;
+    color: white;
+    padding: 10px 24px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+    font-family: inherit;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* ── Lighting Tuner ── */
+  .tuner-toggle {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(10px);
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #86868b;
+    cursor: pointer;
+    font-family: inherit;
+    z-index: 10;
+  }
+
+  .tuner-panel {
+    position: absolute;
+    top: 44px;
+    left: 14px;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 14px;
+    width: 240px;
+    z-index: 10;
+    display: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+  .tuner-panel.open { display: block; }
+
+  .tuner-row {
+    margin-bottom: 8px;
+  }
+  .tuner-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #86868b;
+    margin-bottom: 2px;
+  }
+  .tuner-row label span { color: #1d1d1f; font-variant-numeric: tabular-nums; }
+  .tuner-row input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: #d1d1d6;
+    outline: none;
+  }
+  .tuner-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #0071e3;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  .tuner-export {
+    width: 100%;
+    padding: 6px;
+    background: #1d1d1f;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 6px;
+  }
+
+  /* ── Optimizer Modal ── */
+  .optimizer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 150;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .optimizer-overlay.open { display: flex; }
+
+  .optimizer-modal {
+    background: #f2f2f7;
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 700px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+
+  .opt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .opt-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #1d1d1f;
+  }
+
+  .opt-close {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: #d1d1d6;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1d1d1f;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .opt-settings {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .opt-settings .field { flex: 1; }
+  .opt-settings .field label {
+    display: block;
+    font-size: 0.62rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: #86868b; margin-bottom: 3px;
+  }
+  .opt-settings .field input {
+    width: 100%;
+    border: 1.5px solid #d1d1d6;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: #1d1d1f;
+    outline: none;
+    background: white;
+  }
+  .opt-settings .field input:focus {
+    border-color: #0071e3;
+    box-shadow: 0 0 0 3px rgba(0,113,227,0.1);
+  }
+
+  .opt-run-btn {
+    width: 100%;
+    padding: 12px;
+    background: #1d1d1f;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    margin-bottom: 20px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt-run-btn:active { background: #0071e3; }
+
+  .opt-cards { display: flex; flex-direction: column; gap: 12px; }
+
+  .opt-card {
+    background: white;
+    border-radius: 14px;
+    padding: 18px 20px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt-card:active { transform: scale(0.99); }
+  .opt-card.best { border-color: #34c759; }
+  .opt-card.balanced { border-color: #0071e3; }
+
+  .opt-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .opt-card-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1d1d1f;
+  }
+
+  .opt-badge {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .opt-badge.green { background: #dcf8e6; color: #1a7f37; }
+  .opt-badge.blue { background: #dbeafe; color: #1d4ed8; }
+  .opt-badge.gray { background: #f2f2f7; color: #86868b; }
+
+  .opt-stats {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .opt-stat {
+    flex: 1;
+    min-width: 80px;
+  }
+
+  .opt-stat-val {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #1d1d1f;
+    letter-spacing: -0.5px;
+  }
+
+  .opt-stat-label {
+    font-size: 0.58rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #86868b;
+    margin-top: 1px;
+  }
+
+  .opt-stat-val.good { color: #34c759; }
+  .opt-stat-val.warn { color: #ff9f0a; }
+  .opt-stat-val.bad { color: #ff3b30; }
+
+  .opt-bar {
+    height: 6px;
+    background: #f2f2f7;
+    border-radius: 3px;
+    margin-top: 10px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .opt-bar-used {
+    background: #34c759;
+    border-radius: 3px 0 0 3px;
+    transition: width 0.3s;
+  }
+
+  .opt-bar-waste {
+    background: #ff3b30;
+    border-radius: 0 3px 3px 0;
+    opacity: 0.4;
+  }
+
+  .opt-apply {
+    margin-top: 10px;
+    padding: 8px 16px;
+    background: #1d1d1f;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt-apply:active { background: #0071e3; }
+
+  /* ── Numpad Overlay ── */
+  .numpad-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 20px;
+  }
+  .numpad-overlay.open { display: flex; }
+
+  .numpad {
+    background: #f2f2f7;
+    border-radius: 20px;
+    padding: 20px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 -4px 40px rgba(0,0,0,0.2);
+  }
+
+  .numpad-display {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    text-align: right;
+  }
+
+  .numpad-field-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #86868b;
+    text-align: left;
+  }
+
+  .numpad-value {
+    font-size: 2.8rem;
+    font-weight: 300;
+    color: #1d1d1f;
+    letter-spacing: -1px;
+    min-height: 3.2rem;
+    line-height: 1;
+    margin-top: 4px;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  .numpad-value .cursor {
+    border-right: 2px solid #0071e3;
+    animation: blink 1s step-end infinite;
+    margin-left: 1px;
+  }
+
+  @keyframes blink { 50% { border-color: transparent; } }
+
+  .numpad-unit-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .numpad-unit-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1.5px solid #d1d1d6;
+    background: white;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #86868b;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .numpad-unit-btn.active {
+    border-color: #0071e3;
+    background: #0071e3;
+    color: white;
+  }
+
+  .numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .numpad-key {
+    padding: 18px 0;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.4rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .numpad-key.digit {
+    background: white;
+    color: #1d1d1f;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .numpad-key.digit:active { background: #d1d1d6; transform: scale(0.96); }
+
+  .numpad-key.op {
+    background: #d1d1d6;
+    color: #1d1d1f;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .numpad-key.op:active { background: #b0b0b5; transform: scale(0.96); }
+
+  .numpad-key.enter {
+    background: #0071e3;
+    color: white;
+    font-size: 1rem;
+    font-weight: 700;
+    grid-row: span 2;
+  }
+  .numpad-key.enter:active { background: #005bb5; transform: scale(0.96); }
+
+  .numpad-key.wide { grid-column: span 2; }
+
+  .numpad-key.cancel {
+    background: transparent;
+    color: #ff3b30;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .numpad-key .sub {
+    font-size: 0.65rem;
+    color: #86868b;
+    display: block;
+    margin-top: 2px;
+  }
+  /* ── Dark mode overrides ── */
+  [data-theme="dark"] body, [data-theme="dark"] { background: var(--bg); color: var(--text); }
+  [data-theme="dark"] .side-panel { background: #111118; border-color: var(--border); }
+  [data-theme="dark"] .side-header { border-color: var(--border); }
+  [data-theme="dark"] .add-form { border-color: var(--border); }
+  [data-theme="dark"] .field input, [data-theme="dark"] .field select {
+    background: var(--input-bg); border-color: var(--input-border); color: var(--text);
+  }
+  [data-theme="dark"] .cut-item { background: var(--card); border-color: transparent; }
+  [data-theme="dark"] .cut-item:hover { background: var(--card-hover); border-color: var(--border); }
+  [data-theme="dark"] .cut-item.active { background: rgba(100,255,218,0.08); border-color: var(--accent); }
+  [data-theme="dark"] .cut-name { color: var(--text); }
+  [data-theme="dark"] .cut-meta { color: var(--text-dim); }
+  [data-theme="dark"] .cut-dim { color: var(--accent); }
+  [data-theme="dark"] .cut-idx { background: var(--idx-bg); color: var(--text-dim); }
+  [data-theme="dark"] .cut-item.active .cut-idx { background: var(--accent); color: var(--bg); }
+  [data-theme="dark"] .act-btn { background: var(--card); color: var(--text-dim); }
+  [data-theme="dark"] .act-btn:hover { background: var(--card-hover); color: var(--text); }
+  [data-theme="dark"] .act-btn.check { color: var(--accent2); }
+  [data-theme="dark"] .add-btn { background: var(--btn-bg); color: var(--btn-text); }
+  [data-theme="dark"] .info-card { background: var(--card); }
+  [data-theme="dark"] .ic-label { color: var(--text-dim); }
+  [data-theme="dark"] .ic-value { color: var(--text); }
+  [data-theme="dark"] .info-card.stat.accent .ic-value { color: var(--accent); }
+  [data-theme="dark"] .unit-pills { background: var(--pill-bg); }
+  [data-theme="dark"] .unit-pill { color: var(--text-dim); }
+  [data-theme="dark"] .unit-pill.active { background: var(--pill-active-bg); color: var(--pill-active-text); box-shadow: none; }
+  [data-theme="dark"] .scene-wrap { background: var(--scene-bg); }
+  [data-theme="dark"] .readout { background: var(--readout-bg); }
+  [data-theme="dark"] .readout .ro-label { color: var(--text-dim); }
+  [data-theme="dark"] .readout .ro-value { color: var(--text); }
+  [data-theme="dark"] .readout .ro-unit { color: var(--text-dim); }
+  [data-theme="dark"] .orient-pill { background: var(--input-bg); border-color: var(--input-border); color: var(--text-dim); }
+  [data-theme="dark"] .orient-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(100,255,218,0.08); }
+  [data-theme="dark"] .proj-nav { border-color: var(--border); }
+  [data-theme="dark"] .proj-back { color: var(--accent); }
+  [data-theme="dark"] .proj-current { color: var(--text); }
+  [data-theme="dark"] .side-title { color: var(--text-dim); }
+  [data-theme="dark"] .empty-state { color: var(--text-dim); }
+  [data-theme="dark"] .scene-hint { background: rgba(0,0,0,0.7); }
+  [data-theme="dark"] .tuner-panel { background: rgba(26,26,46,0.95); }
+  [data-theme="dark"] .tuner-row label { color: var(--text-dim); }
+  [data-theme="dark"] .cam-panel { background: rgba(26,26,46,0.95); }
+  [data-theme="dark"] .cam-panel h3 { color: var(--text-dim); }
+  [data-theme="dark"] .cam-key { background: var(--card); }
+  [data-theme="dark"] .cam-key .cam-name { color: var(--text); }
+  [data-theme="dark"] .cam-save-row input { background: var(--input-bg); border-color: var(--input-border); color: var(--text); }
+  [data-theme="dark"] .toast { background: var(--card); color: var(--text); }
+
+  /* Theme toggle */
+  .theme-toggle {
+    position: fixed; top: 12px; right: 12px; z-index: 50;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: none; background: var(--card); color: var(--text);
+    font-size: 1.1rem; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Top Bar -->
+  <!-- Main Panel -->
+  <div class="main-panel">
+    <!-- Info Bar -->
+    <div class="info-bar">
+      <div class="info-card" style="padding:4px 2px;">
+        <div class="unit-pills">
+          <button class="unit-pill active" data-unit="in" onclick="setDisplayUnit('in')">in</button>
+          <button class="unit-pill" data-unit="frac" onclick="setDisplayUnit('frac')">frac</button>
+          <button class="unit-pill" data-unit="mm" onclick="setDisplayUnit('mm')">mm</button>
+          <button class="unit-pill" data-unit="cm" onclick="setDisplayUnit('cm')">cm</button>
+        </div>
+      </div>
+      <div class="info-card stat">
+        <div class="ic-label">Cuts</div>
+        <div class="ic-value" id="statTotal">0</div>
+      </div>
+      <div class="info-card stat accent">
+        <div class="ic-label">Done</div>
+        <div class="ic-value" id="statDone">0</div>
+      </div>
+      <div class="info-card stat">
+        <div class="ic-label">Left</div>
+        <div class="ic-value" id="statRemaining">0</div>
+      </div>
+    </div>
+
+    <!-- 3D Scene -->
+    <div class="scene-wrap" id="sceneContainer">
+      <canvas id="threeCanvas"></canvas>
+      <button class="tuner-toggle" onclick="toggleTuner()" id="tunerToggle">Tune</button>
+      <div class="tuner-panel" id="tunerPanel">
+        <div class="tuner-row"><label>Exposure <span id="tvExposure">0.45</span></label><input type="range" min="0.1" max="3" step="0.05" value="0.45" oninput="tuneExposure(this.value)"></div>
+        <div class="tuner-row"><label>Key Light <span id="tvKey">3.9</span></label><input type="range" min="0" max="10" step="0.1" value="3.9" oninput="tuneKey(this.value)"></div>
+        <div class="tuner-row"><label>Fill Light <span id="tvFill">1.4</span></label><input type="range" min="0" max="6" step="0.1" value="1.4" oninput="tuneFill(this.value)"></div>
+        <div class="tuner-row"><label>Rim Light <span id="tvRim">2.5</span></label><input type="range" min="0" max="6" step="0.1" value="2.5" oninput="tuneRim(this.value)"></div>
+        <div class="tuner-row"><label>Ambient <span id="tvAmb">0.5</span></label><input type="range" min="0" max="4" step="0.05" value="0.5" oninput="tuneAmbient(this.value)"></div>
+        <div class="tuner-row"><label>Env Map <span id="tvEnv">0.8</span></label><input type="range" min="0" max="3" step="0.1" value="0.8" oninput="tuneEnvMap(this.value)"></div>
+        <div class="tuner-row"><label>Metalness <span id="tvMetal">0.85</span></label><input type="range" min="0" max="1" step="0.05" value="0.85" oninput="tuneMetalness(this.value)"></div>
+        <div class="tuner-row"><label>Roughness <span id="tvRough">0.60</span></label><input type="range" min="0" max="1" step="0.05" value="0.60" oninput="tuneRoughness(this.value)"></div>
+        <div class="tuner-row"><label>Flat Normals</label><input type="range" min="0" max="1" step="1" value="0" oninput="toggleFlatNormals(this.value)"><div class="val" id="tvFlat">Off</div></div>
+        <div class="tuner-row"><label>Edge Lines</label><input type="range" min="0" max="2" step="1" value="0" oninput="toggleEdgeLines(this.value)"><div class="val" id="tvEdge">Off</div></div>
+        <button class="tuner-export" onclick="exportTunerSettings()">Copy Settings</button>
+      </div>
+      <div class="scene-readouts">
+        <div class="readout primary">
+          <div class="ro-label">Fence</div>
+          <div class="ro-value"><span id="fenceValue">--</span><span class="ro-unit" id="fenceUnit"></span></div>
+        </div>
+        <div class="readout">
+          <div class="ro-label">Miter</div>
+          <div class="ro-value" id="angleValue">90&deg;</div>
+        </div>
+        <div class="readout">
+          <div class="ro-label">Bevel</div>
+          <div class="ro-value" id="bevelValue">0&deg;</div>
+        </div>
+      </div>
+      <div class="scene-badge-left" id="orientBadge" style="display:none">
+        <div class="orient-label" id="orientLabel">Flat</div>
+      </div>
+      <button class="cam-toggle" onclick="toggleCamPanel()">Cameras</button>
+      <div class="cam-panel" id="camPanel">
+        <h3>Camera Keyframes</h3>
+        <div class="cam-save-row">
+          <input type="text" id="camName" placeholder="Name (e.g. Front)">
+          <button onclick="saveCamKey()">Save</button>
+        </div>
+        <div class="cam-list" id="camList"></div>
+        <button class="cam-export" onclick="copyCamKeys()">Copy All Keyframes</button>
+      </div>
+      <div class="scene-hint" id="sceneHint">Add a cut to begin</div>
+      <button class="cut-btn-float" id="cutBtn" style="display:none" onclick="triggerCut()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
+        Animate Cut
+      </button>
+    </div>
+  </div>
+
+  <!-- Side Panel -->
+  <div class="side-panel">
+    <div class="side-header">
+      <div class="side-title">Add Cut</div>
+    </div>
+
+    <div class="add-form">
+      <div class="field">
+        <label>Label</label>
+        <input type="text" id="cutLabel" placeholder="Side rail, stretcher...">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Length</label>
+          <input type="text" id="cutLength" placeholder='12 3/8' autofocus>
+        </div>
+        <div class="field narrow">
+          <label>Unit</label>
+          <select id="cutUnit">
+            <option value="in">in</option>
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field narrow">
+          <label>Miter &deg;</label>
+          <input type="number" id="cutAngle" value="90" min="45" max="135" step="0.5">
+        </div>
+        <div class="field narrow">
+          <label>Bevel &deg;</label>
+          <input type="number" id="cutTilt" value="0" min="-48" max="48" step="0.5">
+        </div>
+        <div class="field narrow">
+          <label>Qty</label>
+          <input type="number" id="cutQty" value="1" min="1" max="99">
+        </div>
+        <div class="field">
+          <label>Orientation</label>
+          <div class="orient-pills">
+            <button class="orient-pill active" data-orient="flat" onclick="setOrientation('flat')">
+              <svg width="28" height="14" viewBox="0 0 28 14"><rect x="2" y="6" width="24" height="7" rx="1" fill="#c4956a" stroke="#a07550" stroke-width="0.8"/></svg>
+              Flat
+            </button>
+            <button class="orient-pill" data-orient="edge" onclick="setOrientation('edge')">
+              <svg width="28" height="14" viewBox="0 0 28 14"><rect x="10" y="1" width="8" height="12" rx="1" fill="#c4956a" stroke="#a07550" stroke-width="0.8"/></svg>
+              Edge
+            </button>
+          </div>
+        </div>
+      </div>
+      <button class="add-btn" onclick="addCut()">Add Cut</button>
+      <button class="add-btn" onclick="openNumpad()" style="margin-top:6px;background:#0071e3">Numpad Entry</button>
+    </div>
+
+    <!-- Project nav bar (shown when inside a project) -->
+    <div class="proj-nav" id="projNav" style="display:none">
+      <button class="proj-back" onclick="showProjectList()">
+        <span style="font-size:1rem;margin-right:4px">&larr;</span> Projects
+      </button>
+      <div class="proj-current" id="projCurrentName">Default</div>
+      <div style="display:flex;gap:4px">
+        <button class="act-btn" onclick="exportCSV()" title="Export CSV" style="width:auto;padding:3px 8px;font-size:0.6rem;font-weight:600;color:#0071e3">CSV</button>
+        <button class="act-btn" onclick="document.getElementById('csvImport').click()" title="Import CSV" style="width:auto;padding:3px 8px;font-size:0.6rem;font-weight:600;color:#34c759">Import</button>
+        <input type="file" id="csvImport" accept=".csv" style="display:none" onchange="importCSV(this)">
+        <button class="act-btn" onclick="openOptimizer()" title="Optimize" style="width:auto;padding:3px 8px;font-size:0.6rem;font-weight:600;color:#0071e3">Opt</button>
+      </div>
+    </div>
+    <span id="cutCount" style="display:none"></span>
+
+    <!-- Project list (shown at top level) -->
+    <div class="cut-list-scroll" id="projectListItems" style="display:none"></div>
+
+    <!-- Cut list (shown inside a project) -->
+    <div class="cut-list-scroll" id="cutListItems">
+      <div class="empty-state">No cuts yet</div>
+    </div>
+  </div>
+</div>
+
+<!-- Optimizer Modal -->
+<div class="optimizer-overlay" id="optimizerOverlay" onclick="if(event.target===this)closeOptimizer()">
+  <div class="optimizer-modal">
+    <div class="opt-header">
+      <div class="opt-title">Cut Optimizer</div>
+      <button class="opt-close" onclick="closeOptimizer()">&times;</button>
+    </div>
+
+    <div class="opt-settings">
+      <div class="field">
+        <label>Stock Length</label>
+        <input type="text" id="optStockLength" placeholder="96" value="96">
+      </div>
+      <div class="field" style="flex:0 0 70px">
+        <label>Unit</label>
+        <input type="text" id="optStockUnit" value="in" readonly style="text-align:center;cursor:default">
+      </div>
+      <div class="field">
+        <label>Board Cost ($)</label>
+        <input type="number" id="optBoardCost" placeholder="8.50" value="8.50" step="0.01">
+      </div>
+      <div class="field" style="flex:0 0 80px">
+        <label>Kerf</label>
+        <input type="text" id="optKerf" placeholder="1/8" value="1/8">
+      </div>
+    </div>
+
+    <button class="opt-run-btn" onclick="runOptimizer()">Calculate Options</button>
+
+    <div class="opt-cards" id="optResults"></div>
+  </div>
+</div>
+
+<!-- Numpad Overlay -->
+<div class="numpad-overlay" id="numpadOverlay" onclick="if(event.target===this)closeNumpad()">
+  <div class="numpad">
+    <div class="numpad-display">
+      <div class="numpad-field-label" id="numpadLabel">Length</div>
+      <div class="numpad-value"><span id="numpadValue"></span><span class="cursor"></span></div>
+    </div>
+
+    <div class="numpad-unit-row" id="numpadUnits">
+      <button class="numpad-unit-btn active" data-val="in" onclick="numpadSetUnit('in')">in</button>
+      <button class="numpad-unit-btn" data-val="mm" onclick="numpadSetUnit('mm')">mm</button>
+      <button class="numpad-unit-btn" data-val="cm" onclick="numpadSetUnit('cm')">cm</button>
+    </div>
+
+    <div class="numpad-grid">
+      <button class="numpad-key digit" onclick="numpadType('7')">7</button>
+      <button class="numpad-key digit" onclick="numpadType('8')">8</button>
+      <button class="numpad-key digit" onclick="numpadType('9')">9</button>
+      <button class="numpad-key op" onclick="numpadType('/')"><sup>&bull;</sup>/<sub>&bull;</sub><span class="sub">frac</span></button>
+
+      <button class="numpad-key digit" onclick="numpadType('4')">4</button>
+      <button class="numpad-key digit" onclick="numpadType('5')">5</button>
+      <button class="numpad-key digit" onclick="numpadType('6')">6</button>
+      <button class="numpad-key enter" id="numpadEnter" onclick="numpadConfirm()">Add<br>Cut</button>
+
+      <button class="numpad-key digit" onclick="numpadType('1')">1</button>
+      <button class="numpad-key digit" onclick="numpadType('2')">2</button>
+      <button class="numpad-key digit" onclick="numpadType('3')">3</button>
+
+      <button class="numpad-key digit wide" onclick="numpadType('0')">0</button>
+      <button class="numpad-key digit" onclick="numpadType('.')">.</button>
+      <button class="numpad-key op" onclick="numpadType(' ')">␣<span class="sub">space</span></button>
+
+      <button class="numpad-key cancel" onclick="closeNumpad()">Cancel</button>
+      <button class="numpad-key op" onclick="numpadBackspace()">&#9003;</button>
+      <button class="numpad-key op" onclick="numpadClear()">C</button>
+      <button class="numpad-key op" onclick="numpadSetField()">Next<span class="sub">field</span></button>
+    </div>
+  </div>
+</div>
+
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">&#9790;</button>
+<div class="toast" id="toast"></div>
+
+<!-- Three.js -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const cuts = [];
+let activeCutIndex = -1;
+let displayUnit = 'in';
+let woodOrientation = 'flat';
+
+// ── RENDERER ──
+const container = document.getElementById('sceneContainer');
+const canvas = document.getElementById('threeCanvas');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.45;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(localStorage.getItem('cutlist_theme') === 'dark' ? 0x1a1a2e : 0xe8e8ed);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
+camera.position.set(5, 4, 7);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0.5, 0);
+controls.maxPolarAngle = Math.PI * 0.85;
+controls.minDistance = 1;
+controls.maxDistance = 20;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+// Left drag = orbit, Right drag = pan, Scroll = zoom
+
+// No bloom — it causes haze on light backgrounds
+let useComposer = false;
+
+function resize() {
+  const r = container.getBoundingClientRect();
+  renderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── ENVIRONMENT ──
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const envC = document.createElement('canvas');
+envC.width = 512; envC.height = 256;
+const ec = envC.getContext('2d');
+const g = ec.createLinearGradient(0, 0, 0, 256);
+g.addColorStop(0, '#88aadd'); g.addColorStop(0.3, '#dde8f0');
+g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.7, '#f0ece0'); g.addColorStop(1, '#c0c0c8');
+ec.fillStyle = g; ec.fillRect(0, 0, 512, 256);
+ec.fillStyle = '#fff';
+ec.beginPath(); ec.arc(120, 60, 40, 0, Math.PI * 2); ec.fill();
+ec.beginPath(); ec.arc(400, 80, 25, 0, Math.PI * 2); ec.fill();
+const envMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(envC), side: THREE.BackSide });
+envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), envMat));
+scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+
+// ── LIGHTING ──
+const key = new THREE.DirectionalLight(0xffffff, 3.9);
+key.position.set(3, 6, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
+key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
+key.shadow.bias = -0.001; key.shadow.radius = 4;
+scene.add(key);
+const fillLight = new THREE.DirectionalLight(0xddeeff, 1.4);
+fillLight.position.set(-3, 3, -2);
+scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xffe8cc, 2.5);
+rimLight.position.set(-2, 2, 4);
+scene.add(rimLight);
+const ambLight = new THREE.AmbientLight(0xccccdd, 0.5);
+scene.add(ambLight);
+
+// ── LOADING INDICATOR ──
+document.getElementById('sceneHint').textContent = 'Loading saw model...';
+
+// ── LOAD STEP-BASED GLB + CONFIG ──
+let sawModel = null;
+let modelLoaded = false;
+let sawConfig = null;
+const groupWrappers = {};  // group name -> THREE.Group wrapper
+const allMeshes = [];
+
+const anim = {
+  miterAngle: 0,
+  tiltAngle: 0,
+  idleTime: 0,
+  idleSway: true,
+  transitionAngle: 0,
+  chopAngle: 0,
+  bladeSpeed: 0,
+  cutPhase: 'idle',
+  cutTimer: 0,
+  // Fence/wood sliding
+  currentStopX: 0,
+  targetStopX: 0,
+  woodY: 0, woodZ: 0, woodHeight: 0, woodDepth: 0, stockLen: 0,
+  // Sequenced transition between cuts
+  transitionStep: 'idle', // idle | fence | miter | bevel | done
+  targetMiter: 0,
+  targetTilt: 0,
+  currentMiter: 0,
+  currentTilt: 0,
+};
+
+function triggerCut() {
+  if (anim.cutPhase !== 'idle') return;
+  anim.cutPhase = 'spinup';
+  anim.cutTimer = 0;
+}
+
+function fixMaterial(mat) {
+  mat.transparent = false;
+  mat.opacity = 1.0;
+  mat.depthWrite = true;
+  mat.side = THREE.DoubleSide;
+  mat.alphaMap = null;
+  mat.envMapIntensity = 0.8;
+  if (mat.metalness !== undefined) mat.metalness = Math.min(1, mat.metalness + 0.35);
+  if (mat.roughness !== undefined) mat.roughness = Math.min(1, mat.roughness + 0.1);
+  mat.needsUpdate = true;
+}
+
+// Load config first, then model
+fetch('saw_config.json?' + Date.now()).then(r => r.json()).then(config => {
+  sawConfig = config;
+  console.log('Config loaded:', Object.keys(config.groups).length, 'parts');
+  loadModel();
+}).catch(err => {
+  console.warn('No saw_config.json found, loading model without config:', err);
+  loadModel();
+});
+
+function loadModel() {
+  const loader = new GLTFLoader();
+  loader.load('miter_saw_step.glb?' + Date.now(), (gltf) => {
+    sawModel = gltf.scene;
+
+    // Auto-scale
+    const box = new THREE.Box3().setFromObject(sawModel);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 3.0 / Math.max(size.x, size.y, size.z);
+    sawModel.scale.setScalar(scale);
+
+    // Re-center
+    const scaledBox = new THREE.Box3().setFromObject(sawModel);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    sawModel.position.sub(center);
+    sawModel.position.y -= scaledBox.min.y;
+    sawModel.position.y += 0.01;
+
+    // Fix orientation — STEP file is rotated 90° forward
+    sawModel.rotation.x = -Math.PI / 2;
+
+    // Recompute bounds after rotation
+    const rotBox = new THREE.Box3().setFromObject(sawModel);
+    const rotCenter = rotBox.getCenter(new THREE.Vector3());
+    sawModel.position.sub(rotCenter);
+    sawModel.position.y -= rotBox.min.y;
+
+    // Fix materials, recompute normals, collect meshes
+    sawModel.traverse(child => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+
+        // Recompute smooth normals — STEP export often has bad/flat normals
+        if (child.geometry) {
+          child.geometry.computeVertexNormals();
+        }
+
+        if (Array.isArray(child.material)) child.material.forEach(fixMaterial);
+        else if (child.material) fixMaterial(child.material);
+        allMeshes.push(child);
+
+        // Hide meshes marked hidden in config
+        if (sawConfig && sawConfig.hidden && sawConfig.hidden.includes(child.name)) {
+          child.visible = false;
+        }
+
+        // Apply color overrides from config
+        if (sawConfig?.colorOverrides?.[child.name]) {
+          const ov = sawConfig.colorOverrides[child.name];
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach(m => {
+            if (!m) return;
+            m = child.material = m.clone(); // clone to avoid affecting shared materials
+            if (ov.color) m.color.set(ov.color);
+            if (ov.metalness !== undefined) m.metalness = ov.metalness;
+            if (ov.roughness !== undefined) m.roughness = ov.roughness;
+            m.needsUpdate = true;
+          });
+        }
+      }
+    });
+
+    scene.add(sawModel);
+
+    // Build group wrappers from config
+    if (sawConfig) buildGroupHierarchy();
+
+    // Add fence stop and wood piece
+    buildFenceAndWood();
+
+    modelLoaded = true;
+
+    // Frame camera
+    // Intro: start at "First" and animate to "Start"
+    camera.position.set(3.4555296732179013, 5.025961442904964, 9.96327185973081);
+    controls.target.set(-0.1688889875171983, -0.7742614428825394, 0.7654940499018121);
+    camera.fov = 38;
+    camera.updateProjectionMatrix();
+    // Animate to Start after a beat
+    setTimeout(() => {
+      const endPos = new THREE.Vector3(1.3348684898440888, 1.536575344027346, 6.2374347165756525);
+      const endTarget = new THREE.Vector3(-0.1688889875171983, -0.7742614428825394, 0.7654940499018121);
+      const startPos = camera.position.clone();
+      const startTarget = controls.target.clone();
+      const dur = 2000;
+      const t0 = performance.now();
+      function introStep(now) {
+        const t = Math.min((now - t0) / dur, 1);
+        const e = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+        camera.position.lerpVectors(startPos, endPos, e);
+        controls.target.lerpVectors(startTarget, endTarget, e);
+        if (t < 1) requestAnimationFrame(introStep);
+      }
+      requestAnimationFrame(introStep);
+    }, 500);
+
+    document.getElementById('sceneHint').textContent = 'Add a cut to begin \u00B7 Drag to orbit';
+    console.log('Model loaded with', allMeshes.length, 'meshes');
+
+  }, (progress) => {
+    if (progress.total) {
+      const pct = Math.round((progress.loaded / progress.total) * 100);
+      document.getElementById('sceneHint').textContent = `Loading model... ${pct}%`;
+    }
+  }, (error) => {
+    console.error('GLB load error:', error);
+    document.getElementById('sceneHint').textContent = 'Failed to load model';
+  });
+}
+
+function buildGroupHierarchy() {
+  if (!sawConfig || !sawModel) return;
+
+  const groupNames = ['TURNTABLE', 'TILT', 'SLIDE', 'ARM', 'BLADE', 'GUARD'];
+
+  // Create wrapper groups
+  groupNames.forEach(gn => {
+    const w = new THREE.Group();
+    w.name = gn;
+    groupWrappers[gn] = w;
+  });
+
+  // Hierarchy: turntable > tilt > slide > arm > (blade, guard)
+  sawModel.add(groupWrappers.TURNTABLE);
+  groupWrappers.TURNTABLE.add(groupWrappers.TILT);
+  groupWrappers.TILT.add(groupWrappers.SLIDE);
+  groupWrappers.SLIDE.add(groupWrappers.ARM);
+  groupWrappers.ARM.add(groupWrappers.BLADE);
+  groupWrappers.ARM.add(groupWrappers.GUARD);
+
+  // Apply pivots from config
+  // Pivots were captured in identifier's local space (no -90° X rotation)
+  // Main app rotates model -90° on X, so we need to transform pivots:
+  // -90° X rotation: (x, y, z) -> (x, -z, y)
+  if (sawConfig.pivots) {
+    const modelScale = sawModel.scale.x;
+    groupNames.forEach(gn => {
+      if (sawConfig.pivots[gn]) {
+        const p = sawConfig.pivots[gn];
+        // Scale then apply -90° X rotation
+        const sx = p.x * modelScale;
+        const sy = p.y * modelScale;
+        const sz = p.z * modelScale;
+        groupWrappers[gn].position.set(sx, -sz, sy);
+      }
+    });
+  }
+
+  // Reparent meshes into their group wrappers
+  allMeshes.forEach(m => {
+    const group = sawConfig.groups[m.name];
+    if (group && groupWrappers[group]) {
+      groupWrappers[group].attach(m);
+    }
+  });
+
+  // Make guard meshes 20% opacity — clone materials so other meshes aren't affected
+  if (groupWrappers.GUARD) {
+    groupWrappers.GUARD.traverse(child => {
+      if (child.isMesh) {
+        // Clone material to avoid affecting shared materials
+        if (Array.isArray(child.material)) {
+          child.material = child.material.map(m => {
+            const c = m.clone();
+            c.transparent = true; c.opacity = 0.2; c.depthWrite = false; c.needsUpdate = true;
+            return c;
+          });
+        } else if (child.material) {
+          child.material = child.material.clone();
+          child.material.transparent = true;
+          child.material.opacity = 0.2;
+          child.material.depthWrite = false;
+          child.material.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  console.log('Hierarchy built:', groupNames.map(gn =>
+    `${gn}: ${groupWrappers[gn].children.filter(c => c.isMesh).length} meshes`).join(', '));
+}
+
+// ── FENCE STOP & WOOD PIECE ──
+let fenceStopMesh = null;
+let woodGroup = null;
+let woodBody = null;
+
+// Wood textures
+function makeWoodTex(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = '#b8845a'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) {
+    const y = Math.random() * h;
+    x.strokeStyle = `rgba(${100+Math.random()*40},${60+Math.random()*30},${30+Math.random()*20},${0.12+Math.random()*0.18})`;
+    x.lineWidth = 0.5 + Math.random() * 3;
+    x.beginPath(); x.moveTo(0, y);
+    for (let px = 0; px < w; px += 15) x.lineTo(px, y + (Math.random()-0.5)*5);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function makeEndGrainTex(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = '#c49a6c'; x.fillRect(0, 0, w, h);
+  const cx2 = w/2+(Math.random()-0.5)*20, cy2 = h/2+(Math.random()-0.5)*20;
+  for (let r = 3; r < Math.max(w,h); r += 2+Math.random()*3) {
+    x.strokeStyle = `rgba(90,55,30,${0.15+Math.random()*0.15})`;
+    x.lineWidth = 0.5+Math.random()*1.5;
+    x.beginPath(); x.arc(cx2, cy2, r, 0, Math.PI*2); x.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTex(512,512), roughness: 0.75, metalness: 0, color: 0xc4956a, envMapIntensity: 0.4, side: THREE.DoubleSide });
+const endGrainMat = new THREE.MeshStandardMaterial({ map: makeEndGrainTex(256,256), roughness: 0.8, metalness: 0, color: 0xd4a57a, side: THREE.DoubleSide });
+const fenceStopMatl = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6, metalness: 0.8, emissive: 0x000000, emissiveIntensity: 0 });
+
+function buildFenceAndWood() {
+  if (!sawModel) return;
+
+  // Get the model's scale for sizing
+  const modelScale = sawModel.scale.x;
+
+  // Fence stop — a small red block that sits along the left fence
+  const stopGeo = new THREE.BoxGeometry(0.06, 0.18, 0.1);
+  fenceStopMesh = new THREE.Mesh(stopGeo, fenceStopMatl);
+  fenceStopMesh.castShadow = true;
+  fenceStopMesh.visible = false;
+  scene.add(fenceStopMesh);
+
+  // Wood piece group
+  woodGroup = new THREE.Group();
+  woodGroup.visible = false;
+  scene.add(woodGroup);
+}
+
+function updateWoodForCut(cut) {
+  if (!woodGroup || !fenceStopMesh || !sawModel) return;
+
+  while (woodGroup.children.length) woodGroup.remove(woodGroup.children[0]);
+
+  if (!cut) {
+    woodGroup.visible = false;
+    fenceStopMesh.visible = false;
+    return;
+  }
+
+  woodGroup.visible = true;
+  fenceStopMesh.visible = true;
+
+  const modelScale = sawModel.scale.x;
+  const refs = sawConfig?.refPoints;
+
+  // Reference points from config (in model-local coords, need to scale + transform)
+  // bladeContact: where blade meets table (cut line)
+  // fenceface: front face of fence (wood rests against this)
+  // tableTop: table surface height (wood sits on this)
+  const bladePos = refs?.bladeContact
+    ? new THREE.Vector3(refs.bladeContact.x * modelScale, refs.bladeContact.y * modelScale, refs.bladeContact.z * modelScale)
+    : new THREE.Vector3(0, 0, 0);
+  const fencePos = refs?.fenceface
+    ? new THREE.Vector3(refs.fenceface.x * modelScale, refs.fenceface.y * modelScale, refs.fenceface.z * modelScale)
+    : new THREE.Vector3(0, 0, 0.1);
+  const tablePos = refs?.tableTop
+    ? new THREE.Vector3(refs.tableTop.x * modelScale, refs.tableTop.y * modelScale, refs.tableTop.z * modelScale)
+    : new THREE.Vector3(0, -0.5, 0);
+
+  // Apply the saw model's rotation to transform ref points to world space
+  // (the model is rotated -90° on X)
+  bladePos.applyEuler(sawModel.rotation);
+  bladePos.add(sawModel.position);
+  fencePos.applyEuler(sawModel.rotation);
+  fencePos.add(sawModel.position);
+  tablePos.applyEuler(sawModel.rotation);
+  tablePos.add(sawModel.position);
+
+  // Wood dimensions: 2x4 = 1.5" x 3.5"
+  const inch = 25.4 * modelScale;
+  const woodWidth = 3.5 * inch;
+  const woodThick = 1.5 * inch;
+
+  let depthZ, heightY; // depth = into fence, height = up from table
+  if (cut.orientation === 'edge') {
+    depthZ = woodThick; heightY = woodWidth;
+  } else {
+    depthZ = woodWidth; heightY = woodThick;
+  }
+
+  // Convert cut length (mm) to scene units
+  const fenceDist = cut.mm * modelScale;
+
+  // Wood is a full 8ft board (2438mm) unless overridden
+  const stockLen = 2438 * modelScale;
+
+  // Fence stop at bladePos.x - fenceDist
+  const targetStopX = bladePos.x - fenceDist;
+
+  // Wood extends from fence stop to the right, full stock length
+  // So the right end extends well past the blade
+  const woodY = tablePos.y + heightY / 2;
+  const woodZ = fencePos.z + depthZ / 2;
+
+  // Store target for animation
+  anim.targetStopX = targetStopX;
+  anim.woodY = woodY;
+  anim.woodZ = woodZ;
+  anim.woodHeight = heightY;
+  anim.woodDepth = depthZ;
+  anim.stockLen = stockLen;
+
+  // If first cut or no existing wood, set immediately
+  if (!woodBody) {
+    anim.currentStopX = targetStopX;
+    rebuildWood(targetStopX, woodY, woodZ, heightY, depthZ, stockLen);
+  }
+  // Otherwise the animation loop handles the slide
+}
+
+let cutLineSprite = null;
+let laserGroup = null; // separate group for laser elements that update with blade rotation
+
+// Offcut material — solid reddish tint, no texture noise
+const offcutMat = new THREE.MeshStandardMaterial({
+  roughness: 0.75, metalness: 0,
+  color: 0xbb6644, envMapIntensity: 0.3, side: THREE.DoubleSide
+});
+
+// Cache textures so they don't regenerate every frame
+const cachedWoodTex = makeWoodTex(512, 512);
+const cachedOffcutTex = makeWoodTex(512, 512);
+
+// Clipping planes disabled — using simple two-box split for now
+
+function rebuildWood(stopX, woodY, woodZ, heightY, depthZ, stockLen) {
+  if (!woodGroup || !fenceStopMesh || !sawModel) return;
+  while (woodGroup.children.length) woodGroup.remove(woodGroup.children[0]);
+
+  // Get blade X position for splitting
+  const refs = sawConfig?.refPoints;
+  const modelScale = sawModel.scale.x;
+  let bladeX = stopX + stockLen * 0.5; // fallback
+  if (refs?.bladeContact) {
+    const bp = new THREE.Vector3(refs.bladeContact.x * modelScale, refs.bladeContact.y * modelScale, refs.bladeContact.z * modelScale);
+    bp.applyEuler(sawModel.rotation);
+    bp.add(sawModel.position);
+    bladeX = bp.x;
+  }
+
+  const kerf = 0.003; // saw blade width in scene units
+
+  // KEEP PIECE: from fence stop to blade
+  const keepLen = Math.max(0.01, bladeX - kerf/2 - stopX);
+  const keepCenterX = stopX + keepLen / 2;
+
+  // KEEP PIECE: fence stop to blade
+  const keepMaterial = woodMat.clone();
+  keepMaterial.map = cachedWoodTex;
+  const keepBody = new THREE.Mesh(new THREE.BoxGeometry(keepLen, heightY, depthZ), keepMaterial);
+  keepBody.castShadow = true; keepBody.receiveShadow = true;
+  keepBody.position.set(keepCenterX, woodY, woodZ);
+  woodGroup.add(keepBody);
+  woodBody = keepBody;
+
+  // OFFCUT: blade to end of stock
+  const offcutLen = Math.max(0.01, stockLen - keepLen - kerf);
+  const offcutStartX = bladeX + kerf / 2;
+  const offcutCenterX = offcutStartX + offcutLen / 2;
+  const offcutMaterial = offcutMat.clone();
+  offcutMaterial.map = cachedOffcutTex;
+  const offcutBody = new THREE.Mesh(new THREE.BoxGeometry(offcutLen, heightY, depthZ), offcutMaterial);
+  offcutBody.castShadow = true; offcutBody.receiveShadow = true;
+  offcutBody.position.set(offcutCenterX, woodY, woodZ);
+  woodGroup.add(offcutBody);
+
+  // End grain — left end (fence stop side)
+  const endGeo = new THREE.PlaneGeometry(depthZ, heightY);
+  const endL = new THREE.Mesh(endGeo, endGrainMat);
+  endL.rotation.y = -Math.PI / 2;
+  endL.position.set(stopX, woodY, woodZ);
+  woodGroup.add(endL);
+
+  // End grain — right end (offcut far end)
+  const endR = new THREE.Mesh(endGeo, endGrainMat);
+  endR.rotation.y = Math.PI / 2;
+  endR.position.set(offcutStartX + offcutLen, woodY, woodZ);
+  woodGroup.add(endR);
+
+  // Cut faces handled by clipping planes — no static end grain needed at cut line
+
+  // Cut line on wood — red line at blade contact X
+  if (refs?.bladeContact) {
+    const bladePt = new THREE.Vector3(refs.bladeContact.x * modelScale, refs.bladeContact.y * modelScale, refs.bladeContact.z * modelScale);
+    bladePt.applyEuler(sawModel.rotation);
+    bladePt.add(sawModel.position);
+    bladeX = bladePt.x;
+
+    // Laser — drawn each frame in the animation loop by projecting the blade plane onto wood
+    if (laserGroup && laserGroup.parent) laserGroup.parent.remove(laserGroup);
+    laserGroup = new THREE.Group();
+    laserGroup.visible = true;
+    scene.add(laserGroup);
+
+    // Store wood surface info for laser projection
+    anim.laserWoodY = woodY;
+    anim.laserWoodZ = woodZ;
+    anim.laserHeightY = heightY;
+    anim.laserDepthZ = depthZ;
+    anim.laserBladeX = bladeX;
+
+    // Find blade mesh once
+    if (!anim._bladeMesh) {
+      const bladeMeshName = Object.keys(sawConfig?.groups || {}).find(k => k.includes('epel') || k.includes('250mm'));
+      if (bladeMeshName) {
+        sawModel.traverse(child => {
+          if (child.isMesh && child.name === bladeMeshName) anim._bladeMesh = child;
+        });
+      }
+    }
+
+    // Measurement label — stays on wood (doesn't rotate)
+    if (activeCutIndex >= 0 && cuts[activeCutIndex]) {
+      const cut = cuts[activeCutIndex];
+      const label = formatValue(cut.mm, displayUnit) + sfx(displayUnit);
+      const canvas2 = document.createElement('canvas');
+      canvas2.width = 1024; canvas2.height = 128;
+      const ctx2 = canvas2.getContext('2d');
+      ctx2.font = '96px Inter, sans-serif';
+      ctx2.textAlign = 'center';
+      ctx2.fillStyle = '#000000';
+      ctx2.fillText(label, 512, 98);
+      const tex = new THREE.CanvasTexture(canvas2);
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      cutLineSprite = new THREE.Sprite(spriteMat);
+      const midX = stopX + (bladeX - stopX) / 2;
+      cutLineSprite.position.set(midX, woodY + heightY / 2 + 0.002, woodZ + depthZ / 2 - 0.01);
+      cutLineSprite.scale.set(0.9, 0.11, 1);
+      cutLineSprite.renderOrder = 999;
+      woodGroup.add(cutLineSprite);
+    }
+  }
+
+  // Fence stop
+  fenceStopMesh.position.set(stopX - 0.03, woodY, woodZ);
+  const fenceHalfH = 0.09;
+  if (fenceStopMesh.position.y - fenceHalfH < woodY - heightY / 2) {
+    fenceStopMesh.position.y = woodY - heightY / 2 + fenceHalfH;
+  }
+}
+
+// Map a cut angle (e.g. 90°) to turntable rotation in radians
+function cutAngleToTurntableRad(cutAngle) {
+  if (!sawConfig || !sawConfig.limits || !sawConfig.limits.TURNTABLE) return 0;
+  const lim = sawConfig.limits.TURNTABLE;
+  const ax = sawConfig.axes?.TURNTABLE;
+  // Map repMin..repMax -> min..max degrees
+  const t = (cutAngle - lim.repMin) / (lim.repMax - lim.repMin);
+  const deg = -(lim.min + t * (lim.max - lim.min));
+  return deg * Math.PI / 180;
+}
+
+// ── ANIMATION ──
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (modelLoaded && sawModel) {
+    anim.idleTime += dt;
+
+    // Idle sway on the whole model
+    if (anim.idleSway) {
+      const swayAngle = Math.sin(anim.idleTime * 0.3) * 0.08;
+      sawModel.rotation.y += (swayAngle - sawModel.rotation.y) * 0.02;
+    }
+
+    // ── Overlapping sequenced transition: fence → miter → bevel ──
+    // Each step starts when the previous is ~70% done
+    const THRESH = 0.001;
+    const LERP = 0.05;
+    const OVERLAP_THRESH = 0.3; // start next when remaining distance < 30% of initial
+
+    // Step 1: Fence always runs
+    let fenceDone = true;
+    if (anim.transitionStep !== 'idle' && anim.transitionStep !== 'done') {
+      const fenceRemaining = Math.abs(anim.currentStopX - anim.targetStopX);
+      if (woodBody && fenceRemaining > THRESH) {
+        anim.currentStopX += (anim.targetStopX - anim.currentStopX) * LERP;
+        rebuildWood(anim.currentStopX, anim.woodY, anim.woodZ, anim.woodHeight, anim.woodDepth, anim.stockLen);
+        fenceDone = false;
+      } else if (woodBody) {
+        anim.currentStopX = anim.targetStopX;
+        rebuildWood(anim.currentStopX, anim.woodY, anim.woodZ, anim.woodHeight, anim.woodDepth, anim.stockLen);
+      }
+    }
+
+    // Step 2: Miter starts when fence is ~70% done
+    let miterDone = true;
+    const fenceProgress = anim.targetStopX !== 0 ? 1 - Math.abs(anim.currentStopX - anim.targetStopX) / (Math.abs(anim.targetStopX) + 0.001) : 1;
+    if ((anim.transitionStep === 'fence' || anim.transitionStep === 'miter' || anim.transitionStep === 'bevel') && fenceProgress > 0.6) {
+      if (groupWrappers.TURNTABLE) {
+        const targetRad = cutAngleToTurntableRad(90 + anim.targetMiter);
+        const axis = sawConfig?.axes?.TURNTABLE?.axis || 'y';
+        const current = groupWrappers.TURNTABLE.rotation[axis];
+        if (Math.abs(targetRad - current) > THRESH) {
+          groupWrappers.TURNTABLE.rotation[axis] += (targetRad - current) * LERP;
+          miterDone = false;
+        } else {
+          groupWrappers.TURNTABLE.rotation[axis] = targetRad;
+        }
+      }
+    }
+
+    // Step 3: Bevel starts when miter is ~70% done
+    let bevelDone = true;
+    if ((anim.transitionStep === 'fence' || anim.transitionStep === 'miter' || anim.transitionStep === 'bevel') && fenceProgress > 0.8) {
+      if (groupWrappers.TILT) {
+        const tiltAxis = sawConfig?.axes?.TILT?.axis || 'z';
+        const tiltLimits = sawConfig?.limits?.TILT || { min: -48, max: 48, repMin: -48, repMax: 48 };
+        const tiltT = (anim.targetTilt - tiltLimits.repMin) / (tiltLimits.repMax - tiltLimits.repMin);
+        const tiltDeg = tiltLimits.min + tiltT * (tiltLimits.max - tiltLimits.min);
+        const targetTiltRad = tiltDeg * Math.PI / 180;
+        const currentTilt = groupWrappers.TILT.rotation[tiltAxis];
+        if (Math.abs(targetTiltRad - currentTilt) > THRESH) {
+          groupWrappers.TILT.rotation[tiltAxis] += (targetTiltRad - currentTilt) * LERP;
+          bevelDone = false;
+        } else {
+          groupWrappers.TILT.rotation[tiltAxis] = targetTiltRad;
+        }
+      }
+    }
+
+    // All done
+    if (fenceDone && miterDone && bevelDone && anim.transitionStep !== 'idle') {
+      anim.transitionStep = 'done';
+    }
+
+    // ── Cut animation (chop) ──
+    const armLimits = sawConfig?.limits?.ARM || { min: -70, max: 0 };
+    const armAxis = sawConfig?.axes?.ARM?.axis || 'x';
+    const bladeAxis = sawConfig?.axes?.BLADE?.axis || 'z';
+
+    switch (anim.cutPhase) {
+      case 'spinup':
+        anim.bladeSpeed = Math.min(30, anim.bladeSpeed + dt * 50);
+        anim.cutTimer += dt;
+        if (anim.cutTimer > 0.4) { anim.cutPhase = 'chopping'; anim.cutTimer = 0; }
+        break;
+      case 'chopping':
+        anim.bladeSpeed = 30;
+        anim.chopAngle = Math.min(1, anim.chopAngle + dt * 0.55);
+        if (anim.chopAngle >= 1) { anim.cutPhase = 'returning'; anim.cutTimer = 0; }
+        break;
+      case 'returning':
+        anim.cutTimer += dt;
+        if (anim.cutTimer > 0.25) {
+          anim.chopAngle = Math.max(0, anim.chopAngle - dt * 0.9);
+          anim.bladeSpeed = Math.max(0, anim.bladeSpeed - dt * 15);
+        }
+        if (anim.chopAngle <= 0 && anim.bladeSpeed <= 0) {
+          anim.cutPhase = 'idle'; anim.chopAngle = 0; anim.bladeSpeed = 0;
+        }
+        break;
+    }
+
+    // Apply arm chop
+    if (groupWrappers.ARM) {
+      const armDeg = armLimits.max + anim.chopAngle * (armLimits.min - armLimits.max);
+      groupWrappers.ARM.rotation[armAxis] = armDeg * Math.PI / 180;
+    }
+
+    // Blade spin
+    if (groupWrappers.BLADE) {
+      groupWrappers.BLADE.rotation[bladeAxis] += anim.bladeSpeed * dt;
+    }
+
+    // Laser + clipping planes
+    if (laserGroup && laserGroup.visible && anim._bladeMesh && anim._bladeMesh.parent) {
+      while (laserGroup.children.length) laserGroup.remove(laserGroup.children[0]);
+
+      const bm = anim._bladeMesh;
+      const wy = anim.laserWoodY;
+      const wz = anim.laserWoodZ;
+      const hY = anim.laserHeightY;
+      const dZ = anim.laserDepthZ;
+
+      // Get blade's world normal from two local-space points
+      const p0 = new THREE.Vector3(0, 0, 0);
+      const pN = new THREE.Vector3(1, 0, 0); // blade normal axis
+      bm.localToWorld(p0);
+      bm.localToWorld(pN);
+      const bladeNormal = pN.sub(p0).normalize();
+      const bc = p0; // blade center in world
+
+      // Bright yellow laser
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthTest: false });
+
+      // Wood bounds
+      const woodBack = wz - dZ / 2;
+      const woodFront = wz + dZ / 2;
+      const woodBottom = wy - hY / 2;
+      const woodTop = wy + hY / 2;
+
+      // Cut plane visual — shows where the blade cuts through the wood
+      let cutIntX = bc.x;
+      if (Math.abs(bladeNormal.x) > 0.001) {
+        cutIntX = bc.x - (bladeNormal.y * (wy - bc.y) + bladeNormal.z * (wz - bc.z)) / bladeNormal.x;
+      }
+      const cutPlaneMat = new THREE.MeshBasicMaterial({
+        color: 0xffdd00, transparent: true, opacity: 0.2,
+        side: THREE.DoubleSide, depthTest: true
+      });
+      const cutPlane = new THREE.Mesh(new THREE.PlaneGeometry(dZ * 1.1, hY * 1.1), cutPlaneMat);
+      const cutQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), bladeNormal);
+      cutPlane.quaternion.copy(cutQuat);
+      cutPlane.position.set(cutIntX, wy, wz);
+      laserGroup.add(cutPlane);
+
+      // FRONT FACE: intersect blade plane with Z = woodFront
+      const frontZ = woodFront + 0.002;
+      const frontDir = new THREE.Vector3().crossVectors(bladeNormal, new THREE.Vector3(0, 0, 1)).normalize();
+
+      if (frontDir.lengthSq() > 0.0001) {
+        let intX = bc.x;
+        if (Math.abs(bladeNormal.x) > 0.001) {
+          intX = bc.x - (bladeNormal.y * (wy - bc.y) + bladeNormal.z * (frontZ - bc.z)) / bladeNormal.x;
+        }
+
+        const halfHeight = hY / 2;
+        const lp1 = new THREE.Vector3(intX + frontDir.x * halfHeight, wy + frontDir.y * halfHeight, frontZ);
+        const lp2 = new THREE.Vector3(intX - frontDir.x * halfHeight, wy - frontDir.y * halfHeight, frontZ);
+
+        // Clamp Y to wood bounds
+        [lp1, lp2].forEach(p => { p.y = Math.max(woodBottom, Math.min(woodTop, p.y)); });
+
+        const qLen = lp1.distanceTo(lp2);
+        if (qLen > 0.001) {
+          const q = new THREE.Mesh(new THREE.PlaneGeometry(qLen, 0.003), coreMat);
+          q.position.set((lp1.x+lp2.x)/2, (lp1.y+lp2.y)/2, frontZ);
+          q.rotation.z = Math.atan2(lp2.y - lp1.y, lp2.x - lp1.x);
+          laserGroup.add(q);
+          const gq = new THREE.Mesh(new THREE.PlaneGeometry(qLen, 0.012), glowMat);
+          gq.position.copy(q.position); gq.rotation.copy(q.rotation);
+          laserGroup.add(gq);
+        }
+      }
+    }
+
+    // Guard retracts with arm
+    if (groupWrappers.GUARD && sawConfig?.limits?.GUARD) {
+      const guardAxis = sawConfig.axes?.GUARD?.axis || 'z';
+      const guardLim = sawConfig.limits.GUARD;
+      const guardDeg = guardLim.min + anim.chopAngle * (guardLim.max - guardLim.min);
+      groupWrappers.GUARD.rotation[guardAxis] = guardDeg * Math.PI / 180;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ── CUT LIST LOGIC ──
+// ── PERSIST CUTS ──
+function saveCuts() {
+  localStorage.setItem('cutlist_cuts', JSON.stringify(cuts));
+  localStorage.setItem('cutlist_activeIdx', activeCutIndex);
+  if (typeof saveAllProjects === 'function') saveAllProjects();
+}
+
+function loadCuts() {
+  try {
+    const saved = localStorage.getItem('cutlist_cuts');
+    if (saved) {
+      const loaded = JSON.parse(saved);
+      cuts.length = 0;
+      loaded.forEach(c => cuts.push(c));
+      activeCutIndex = parseInt(localStorage.getItem('cutlist_activeIdx') || '-1');
+      renderCutList();
+      updateStats();
+      if (activeCutIndex >= 0 && activeCutIndex < cuts.length) {
+        // Delay selectCut until model is loaded
+        const trySelect = () => {
+          if (modelLoaded) selectCut(activeCutIndex);
+          else setTimeout(trySelect, 500);
+        };
+        trySelect();
+      }
+    }
+  } catch(e) { console.warn('Failed to load saved cuts', e); }
+}
+
+// loadCuts() is now handled by the project system init at the bottom
+
+function parseLength(input, unit) {
+  input = input.trim(); if (!input) return NaN;
+  let v = 0;
+  const m = input.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (m) v = parseInt(m[1]) + parseInt(m[2]) / parseInt(m[3]);
+  else if (input.match(/^(\d+)\s*\/\s*(\d+)$/)) { const p = input.split('/'); v = parseInt(p[0])/parseInt(p[1]); }
+  else v = parseFloat(input);
+  if (isNaN(v) || v <= 0) return NaN;
+  return unit === 'in' ? v*25.4 : unit === 'cm' ? v*10 : v;
+}
+
+function mmTo(mm, u) { return u==='in'||u==='frac' ? mm/25.4 : u==='cm' ? mm/10 : mm; }
+
+function formatValue(mm, u) {
+  if (u === 'frac') return toFraction(mm / 25.4);
+  const v = mmTo(mm, u);
+  return u === 'mm' ? Math.round(v*10)/10 : Math.round(v*1000)/1000;
+}
+
+function toFraction(d) {
+  let w = Math.floor(d), r = d - w;
+  if (r < 1/64) return w === 0 ? '0' : ''+w;
+  let bN=0,bD=1,bE=r;
+  for (const dn of [2,4,8,16,32,64]) { const n=Math.round(r*dn),e=Math.abs(r-n/dn); if(e<bE){bE=e;bN=n;bD=dn;} }
+  while (bN%2===0 && bD%2===0) { bN/=2; bD/=2; }
+  if (bN===0) return w===0?'0':''+w;
+  if (bN>=bD) { w+=Math.floor(bN/bD); bN%=bD; if(bN===0) return ''+w; }
+  return w > 0 ? `${w} ${bN}/${bD}` : `${bN}/${bD}`;
+}
+
+function sfx(u) { return u==='in'||u==='frac' ? '"' : u==='mm' ? ' mm' : ' cm'; }
+
+function addCut() {
+  // Auto-enter Default project if viewing project list
+  if (!currentProject) {
+    const firstProject = Object.keys(projects)[0] || 'Default';
+    if (!projects[firstProject]) projects[firstProject] = [];
+    enterProject(firstProject);
+  }
+  const lE=document.getElementById('cutLabel'), nE=document.getElementById('cutLength');
+  const uE=document.getElementById('cutUnit'), aE=document.getElementById('cutAngle');
+  const tE=document.getElementById('cutTilt'), qE=document.getElementById('cutQty');
+  const mm = parseLength(nE.value, uE.value);
+  if (isNaN(mm)) { showToast('Enter a valid length'); nE.focus(); return; }
+  const angle = parseFloat(aE.value)||90, tilt = parseFloat(tE.value)||0, qty = parseInt(qE.value)||1;
+  const label = lE.value.trim() || `Cut ${cuts.length+1}`;
+  for (let i = 0; i < qty; i++)
+    cuts.push({ label: qty>1?`${label} (${i+1}/${qty})`:label, mm, angle: Math.min(135,Math.max(45,angle)),
+      tilt: Math.min(48,Math.max(-48,tilt)), orientation: woodOrientation, inputUnit: uE.value, done: false });
+  lE.value=''; nE.value=''; aE.value='90'; tE.value='0'; qE.value='1'; nE.focus();
+  renderCutList();
+  if (activeCutIndex===-1) selectCut(0);
+  updateStats();
+  saveCuts();
+  showToast(`Added ${qty} cut${qty>1?'s':''}`);
+}
+
+function removeCut(i) {
+  cuts.splice(i,1);
+  if (activeCutIndex>=cuts.length) activeCutIndex=cuts.length-1;
+  renderCutList();
+  activeCutIndex>=0 ? selectCut(activeCutIndex) : clearVis();
+  updateStats();
+  saveCuts();
+}
+
+function toggleDone(i) {
+  cuts[i].done=!cuts[i].done; renderCutList(); updateStats(); saveCuts();
+  if (cuts[i].done) { const n=cuts.findIndex((c,j)=>j>i&&!c.done); if(n>=0) selectCut(n); }
+}
+
+function selectCut(i) {
+  if (i<0||i>=cuts.length) return;
+  activeCutIndex = i;
+  document.querySelectorAll('.cut-item').forEach((el,j)=>el.classList.toggle('active',j===i));
+  const cut = cuts[i];
+
+  document.getElementById('fenceValue').textContent = formatValue(cut.mm, displayUnit);
+  document.getElementById('fenceUnit').textContent = sfx(displayUnit).trim();
+
+  // Sequenced transition: 1. fence, 2. miter, 3. bevel
+  anim.targetMiter = cut.angle - 90;
+  anim.targetTilt = cut.tilt || 0;
+  anim.idleSway = false;
+  anim.transitionStep = 'fence';
+
+  document.getElementById('angleValue').textContent = cut.angle + '\u00B0';
+  document.getElementById('bevelValue').textContent = (cut.tilt || 0) + '\u00B0';
+  document.getElementById('sceneHint').textContent = 'Drag to orbit';
+  document.getElementById('cutBtn').style.display = 'flex';
+  document.getElementById('orientBadge').style.display = 'block';
+  document.getElementById('orientLabel').textContent = cut.orientation === 'edge' ? 'On Edge' : 'Flat';
+
+  // Update wood piece and fence stop
+  updateWoodForCut(cut);
+}
+
+function clearVis() {
+  document.getElementById('fenceValue').textContent='--';
+  document.getElementById('fenceUnit').textContent='';
+  document.getElementById('angleValue').textContent='90\u00B0';
+  document.getElementById('bevelValue').textContent='0\u00B0';
+  document.getElementById('sceneHint').textContent='Add a cut to begin';
+  document.getElementById('cutBtn').style.display = 'none';
+  document.getElementById('orientBadge').style.display = 'none';
+  anim.idleSway = true;
+  anim.miterAngle = 0;
+  anim.tiltAngle = 0;
+  updateWoodForCut(null);
+  if (laserGroup) { laserGroup.visible = false; }
+}
+
+function renderCutList() {
+  const c = document.getElementById('cutListItems');
+  if (!cuts.length) { c.innerHTML='<div class="empty-state">No cuts yet</div>'; document.getElementById('cutCount').textContent=''; return; }
+  document.getElementById('cutCount').textContent=`(${cuts.length})`;
+  c.innerHTML = cuts.map((cut,i) => {
+    const dv=formatValue(cut.mm,cut.inputUnit)+sfx(cut.inputUnit);
+    const ab=cut.angle!==90?` \u00B7 ${cut.angle}\u00B0`:'';
+    const tb=cut.tilt?` \u00B7 ${cut.tilt}\u00B0 bevel`:'';
+    const ob=cut.orientation==='edge'?' \u00B7 edge':'';
+    return `<div class="cut-item ${i===activeCutIndex?'active':''} ${cut.done?'done':''}" onclick="selectCut(${i})">
+      <div class="cut-idx">${i+1}</div>
+      <div class="cut-body"><div class="cut-name">${cut.label}</div><div class="cut-meta">${dv}${ab}${tb}${ob}</div></div>
+      <div class="cut-dim">${formatValue(cut.mm,displayUnit)}${sfx(displayUnit)}</div>
+      <div class="cut-actions">
+        <button class="act-btn ${cut.done?'undo':'check'}" onclick="event.stopPropagation();toggleDone(${i})" title="${cut.done?'Undo':'Done'}">
+          ${cut.done?'\u21A9':'\u2713'}
+        </button>
+        <button class="act-btn del" onclick="event.stopPropagation();removeCut(${i})" title="Delete">&times;</button>
+      </div></div>`;
+  }).join('');
+}
+
+function updateStats() {
+  const done = cuts.filter(c=>c.done).length;
+  document.getElementById('statTotal').textContent=cuts.length;
+  document.getElementById('statDone').textContent=done;
+  document.getElementById('statRemaining').textContent=cuts.length - done;
+}
+
+function setDisplayUnit(u) {
+  displayUnit=u;
+  document.querySelectorAll('.unit-pill').forEach(b=>b.classList.toggle('active',b.dataset.unit===u));
+  if (activeCutIndex>=0) selectCut(activeCutIndex);
+  renderCutList(); updateStats();
+}
+
+function setOrientation(o) {
+  woodOrientation=o;
+  document.querySelectorAll('.orient-pill').forEach(b=>b.classList.toggle('active',b.dataset.orient===o));
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// ── OPTIMIZER ──
+function openOptimizer() {
+  if (!cuts.length) { showToast('Add cuts first'); return; }
+  document.getElementById('optResults').innerHTML = '';
+  document.getElementById('optimizerOverlay').classList.add('open');
+}
+
+function closeOptimizer() {
+  document.getElementById('optimizerOverlay').classList.remove('open');
+}
+
+function runOptimizer() {
+  const stockInput = document.getElementById('optStockLength').value;
+  const stockUnit = document.getElementById('optStockUnit').value;
+  const boardCost = parseFloat(document.getElementById('optBoardCost').value) || 0;
+  const kerfInput = document.getElementById('optKerf').value;
+
+  const stockMm = parseLength(stockInput, stockUnit);
+  const kerfMm = parseLength(kerfInput, stockUnit) || 3.175; // default 1/8"
+
+  if (isNaN(stockMm) || stockMm <= 0) { showToast('Enter a valid stock length'); return; }
+
+  // Get undone cuts
+  const pending = cuts.filter(c => !c.done).map((c, i) => ({ mm: c.mm, label: c.label, origIdx: i, angle: c.angle }));
+  if (!pending.length) { showToast('No pending cuts'); return; }
+
+  // Strategy 1: Best Fit Decreasing (least waste)
+  const s1 = optimizeBFD(pending, stockMm, kerfMm);
+
+  // Strategy 2: Group by similar length (fewer fence moves)
+  const s2 = optimizeGrouped(pending, stockMm, kerfMm);
+
+  // Strategy 3: As entered (baseline, zero reordering)
+  const s3 = optimizeAsEntered(pending, stockMm, kerfMm);
+
+  // Strategy 4: Fewest fence moves (sort by length)
+  const s4 = optimizeFewestMoves(pending, stockMm, kerfMm);
+
+  const strategies = [
+    { name: 'Least Waste', badge: 'green', badgeText: 'Saves $', ...s1 },
+    { name: 'Balanced', badge: 'blue', badgeText: 'Recommended', ...s2 },
+    { name: 'As Entered', badge: 'gray', badgeText: 'No Reorder', ...s3 },
+    { name: 'Fewest Moves', badge: 'gray', badgeText: 'Fastest', ...s4 },
+  ];
+
+  // Sort by boards needed, then fence moves
+  // but keep names stable
+  const container = document.getElementById('optResults');
+  container.innerHTML = strategies.map((s, i) => {
+    const wastePct = Math.round((s.totalWaste / (s.boards * stockMm)) * 100) || 0;
+    const usedPct = 100 - wastePct;
+    const cost = (s.boards * boardCost).toFixed(2);
+    const wasteDisplay = formatValue(s.totalWaste, displayUnit) + sfx(displayUnit);
+    const fenceClass = s.fenceMoves <= strategies[0].fenceMoves ? 'good' : s.fenceMoves >= strategies[3].fenceMoves ? '' : '';
+    const boardClass = s.boards <= Math.min(...strategies.map(x=>x.boards)) ? 'good' : s.boards > Math.min(...strategies.map(x=>x.boards)) ? 'warn' : '';
+
+    return `<div class="opt-card ${s.badge === 'blue' ? 'balanced' : s.badge === 'green' ? 'best' : ''}">
+      <div class="opt-card-header">
+        <div class="opt-card-name">${s.name}</div>
+        <div class="opt-badge ${s.badge}">${s.badgeText}</div>
+      </div>
+      <div class="opt-stats">
+        <div class="opt-stat">
+          <div class="opt-stat-val ${boardClass}">${s.boards}</div>
+          <div class="opt-stat-label">Boards</div>
+        </div>
+        <div class="opt-stat">
+          <div class="opt-stat-val">$${cost}</div>
+          <div class="opt-stat-label">Cost</div>
+        </div>
+        <div class="opt-stat">
+          <div class="opt-stat-val">${s.fenceMoves}</div>
+          <div class="opt-stat-label">Fence Moves</div>
+        </div>
+        <div class="opt-stat">
+          <div class="opt-stat-val">${wasteDisplay}</div>
+          <div class="opt-stat-label">Waste</div>
+        </div>
+        <div class="opt-stat">
+          <div class="opt-stat-val">${wastePct}%</div>
+          <div class="opt-stat-label">Waste %</div>
+        </div>
+      </div>
+      <div class="opt-bar">
+        <div class="opt-bar-used" style="width:${usedPct}%"></div>
+        <div class="opt-bar-waste" style="width:${wastePct}%"></div>
+      </div>
+      <button class="opt-apply" onclick="applyStrategy(${i})">Use This Order</button>
+    </div>`;
+  }).join('');
+
+  // Store strategies for applying
+  window._optStrategies = strategies;
+}
+
+// Bin packing: Best Fit Decreasing
+function optimizeBFD(cuts, stockMm, kerfMm) {
+  const sorted = [...cuts].sort((a, b) => b.mm - a.mm);
+  const bins = []; // each bin: { remaining, cuts: [] }
+
+  for (const cut of sorted) {
+    const needed = cut.mm + kerfMm;
+    // Find bin with least remaining space that still fits
+    let bestBin = -1, bestRemaining = Infinity;
+    for (let i = 0; i < bins.length; i++) {
+      if (bins[i].remaining >= needed && bins[i].remaining - needed < bestRemaining) {
+        bestBin = i;
+        bestRemaining = bins[i].remaining - needed;
+      }
+    }
+    if (bestBin >= 0) {
+      bins[bestBin].remaining -= needed;
+      bins[bestBin].cuts.push(cut);
+    } else {
+      bins.push({ remaining: stockMm - needed, cuts: [cut] });
+    }
+  }
+
+  const order = bins.flatMap(b => b.cuts);
+  return {
+    boards: bins.length,
+    totalWaste: bins.reduce((s, b) => s + b.remaining, 0),
+    fenceMoves: countFenceMoves(order),
+    order
+  };
+}
+
+// Group by similar length (within 1mm tolerance), then pack
+function optimizeGrouped(cuts, stockMm, kerfMm) {
+  // Sort by length, group similar
+  const sorted = [...cuts].sort((a, b) => a.mm - b.mm);
+  const bins = [];
+
+  for (const cut of sorted) {
+    const needed = cut.mm + kerfMm;
+    // Try to fit in last bin first (keeps similar lengths together)
+    let placed = false;
+    for (let i = bins.length - 1; i >= 0; i--) {
+      if (bins[i].remaining >= needed) {
+        bins[i].remaining -= needed;
+        bins[i].cuts.push(cut);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      bins.push({ remaining: stockMm - needed, cuts: [cut] });
+    }
+  }
+
+  const order = bins.flatMap(b => b.cuts);
+  return {
+    boards: bins.length,
+    totalWaste: bins.reduce((s, b) => s + b.remaining, 0),
+    fenceMoves: countFenceMoves(order),
+    order
+  };
+}
+
+// As entered — just pack in order
+function optimizeAsEntered(cuts, stockMm, kerfMm) {
+  const order = [...cuts];
+  const bins = [];
+
+  for (const cut of order) {
+    const needed = cut.mm + kerfMm;
+    let placed = false;
+    for (let i = bins.length - 1; i >= 0; i--) {
+      if (bins[i].remaining >= needed) {
+        bins[i].remaining -= needed;
+        bins[i].cuts.push(cut);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      bins.push({ remaining: stockMm - needed, cuts: [cut] });
+    }
+  }
+
+  return {
+    boards: bins.length,
+    totalWaste: bins.reduce((s, b) => s + b.remaining, 0),
+    fenceMoves: countFenceMoves(order),
+    order
+  };
+}
+
+// Sort strictly by length — fewest fence moves
+function optimizeFewestMoves(cuts, stockMm, kerfMm) {
+  const sorted = [...cuts].sort((a, b) => a.mm - b.mm);
+  const bins = [];
+
+  for (const cut of sorted) {
+    const needed = cut.mm + kerfMm;
+    let placed = false;
+    for (let i = bins.length - 1; i >= 0; i--) {
+      if (bins[i].remaining >= needed) {
+        bins[i].remaining -= needed;
+        bins[i].cuts.push(cut);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      bins.push({ remaining: stockMm - needed, cuts: [cut] });
+    }
+  }
+
+  return {
+    boards: bins.length,
+    totalWaste: bins.reduce((s, b) => s + b.remaining, 0),
+    fenceMoves: countFenceMoves(sorted),
+    order: sorted
+  };
+}
+
+function countFenceMoves(order) {
+  if (order.length <= 1) return 0;
+  let moves = 0;
+  for (let i = 1; i < order.length; i++) {
+    if (Math.abs(order[i].mm - order[i-1].mm) > 0.5) moves++;
+  }
+  return moves;
+}
+
+function applyStrategy(idx) {
+  const strategy = window._optStrategies[idx];
+  if (!strategy) return;
+
+  // Reorder the pending (undone) cuts to match strategy order
+  const donecuts = cuts.filter(c => c.done);
+  const pendingOriginal = cuts.filter(c => !c.done);
+
+  // Map strategy order back to original cut objects
+  const reordered = strategy.order.map(so => {
+    // Find matching cut in pending by label and mm
+    const idx = pendingOriginal.findIndex(c => c.mm === so.mm && c.label === so.label);
+    if (idx >= 0) return pendingOriginal.splice(idx, 1)[0];
+    return null;
+  }).filter(Boolean);
+
+  // Rebuild cuts array: done first, then reordered pending
+  cuts.length = 0;
+  cuts.push(...donecuts, ...reordered, ...pendingOriginal);
+
+  closeOptimizer();
+  activeCutIndex = donecuts.length; // select first pending
+  renderCutList();
+  selectCut(activeCutIndex);
+  updateStats();
+  saveCuts();
+  showToast(`Applied "${strategy.name}" order`);
+}
+
+window.openOptimizer = openOptimizer;
+window.closeOptimizer = closeOptimizer;
+window.runOptimizer = runOptimizer;
+window.applyStrategy = applyStrategy;
+
+// ── NUMPAD ──
+const numpadFields = ['length', 'angle', 'qty', 'label'];
+let numpadFieldIdx = 0;
+let numpadBuffer = '';
+let numpadUnit = 'in';
+
+function openNumpad() {
+  numpadFieldIdx = 0;
+  numpadBuffer = '';
+  numpadUnit = document.getElementById('cutUnit').value;
+  updateNumpadDisplay();
+  updateNumpadUnitButtons();
+  document.getElementById('numpadOverlay').classList.add('open');
+}
+
+function closeNumpad() {
+  document.getElementById('numpadOverlay').classList.remove('open');
+}
+
+function numpadType(ch) {
+  // For label field, allow any character
+  if (numpadFields[numpadFieldIdx] === 'label') {
+    numpadBuffer += ch;
+  } else {
+    // Prevent double dots, double slashes, double spaces
+    const last = numpadBuffer.slice(-1);
+    if (ch === '.' && numpadBuffer.includes('.') && !numpadBuffer.includes('/') && !numpadBuffer.includes(' ')) return;
+    if (ch === '/' && numpadBuffer.includes('/')) return;
+    if (ch === ' ' && (last === ' ' || numpadBuffer === '')) return;
+    numpadBuffer += ch;
+  }
+  updateNumpadDisplay();
+}
+
+function numpadBackspace() {
+  numpadBuffer = numpadBuffer.slice(0, -1);
+  updateNumpadDisplay();
+}
+
+function numpadClear() {
+  numpadBuffer = '';
+  updateNumpadDisplay();
+}
+
+function numpadSetUnit(u) {
+  numpadUnit = u;
+  document.getElementById('cutUnit').value = u;
+  updateNumpadUnitButtons();
+}
+
+function updateNumpadUnitButtons() {
+  document.querySelectorAll('.numpad-unit-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.val === numpadUnit));
+}
+
+function numpadSetField() {
+  // Save current field value, move to next
+  applyNumpadField();
+  numpadFieldIdx = (numpadFieldIdx + 1) % numpadFields.length;
+  // Load current value of next field
+  const field = numpadFields[numpadFieldIdx];
+  if (field === 'length') numpadBuffer = document.getElementById('cutLength').value;
+  else if (field === 'angle') numpadBuffer = document.getElementById('cutAngle').value;
+  else if (field === 'qty') numpadBuffer = document.getElementById('cutQty').value;
+  else if (field === 'label') numpadBuffer = document.getElementById('cutLabel').value;
+  updateNumpadDisplay();
+}
+
+function applyNumpadField() {
+  const field = numpadFields[numpadFieldIdx];
+  if (field === 'length') document.getElementById('cutLength').value = numpadBuffer;
+  else if (field === 'angle') document.getElementById('cutAngle').value = numpadBuffer || '90';
+  else if (field === 'qty') document.getElementById('cutQty').value = numpadBuffer || '1';
+  else if (field === 'label') document.getElementById('cutLabel').value = numpadBuffer;
+}
+
+function numpadConfirm() {
+  applyNumpadField();
+  closeNumpad();
+  addCut();
+  // Re-open for next cut
+  setTimeout(() => {
+    numpadFieldIdx = 0;
+    numpadBuffer = '';
+    updateNumpadDisplay();
+    document.getElementById('numpadOverlay').classList.add('open');
+  }, 400);
+}
+
+function updateNumpadDisplay() {
+  const field = numpadFields[numpadFieldIdx];
+  const labels = { length: 'Length', angle: 'Angle (\u00B0)', qty: 'Quantity', label: 'Label' };
+  document.getElementById('numpadLabel').textContent = labels[field] || field;
+  document.getElementById('numpadValue').textContent = numpadBuffer || '';
+
+  // Show/hide unit row (only for length)
+  document.getElementById('numpadUnits').style.display = field === 'length' ? 'flex' : 'none';
+
+  // Change enter button text
+  const enterBtn = document.getElementById('numpadEnter');
+  if (field === 'length') enterBtn.innerHTML = 'Add<br>Cut';
+  else enterBtn.innerHTML = 'Add<br>Cut';
+}
+
+// ── CAMERA KEYFRAMES ──
+const camKeys = JSON.parse(localStorage.getItem('cutlist_cam_keys') || '[]');
+let camAnimating = false;
+
+function toggleCamPanel() {
+  document.getElementById('camPanel').classList.toggle('open');
+}
+
+function saveCamKey() {
+  const name = document.getElementById('camName').value.trim() || `Cam ${camKeys.length + 1}`;
+  camKeys.push({
+    name,
+    pos: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+    target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
+    fov: camera.fov,
+  });
+  document.getElementById('camName').value = '';
+  saveCamKeysToStorage();
+  renderCamList();
+  showToast(`Saved "${name}"`);
+}
+
+function deleteCamKey(i) {
+  camKeys.splice(i, 1);
+  saveCamKeysToStorage();
+  renderCamList();
+}
+
+function gotoCamKey(i, animate = true) {
+  const k = camKeys[i];
+  if (!k) return;
+  if (!animate) {
+    camera.position.set(k.pos.x, k.pos.y, k.pos.z);
+    controls.target.set(k.target.x, k.target.y, k.target.z);
+    if (k.fov) { camera.fov = k.fov; camera.updateProjectionMatrix(); }
+    return;
+  }
+  // Smooth animate over ~1 second
+  camAnimating = true;
+  const startPos = camera.position.clone();
+  const startTarget = controls.target.clone();
+  const endPos = new THREE.Vector3(k.pos.x, k.pos.y, k.pos.z);
+  const endTarget = new THREE.Vector3(k.target.x, k.target.y, k.target.z);
+  const startFov = camera.fov;
+  const endFov = k.fov || startFov;
+  const duration = 1000;
+  const startTime = performance.now();
+
+  function step(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    // Ease in-out
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    camera.position.lerpVectors(startPos, endPos, e);
+    controls.target.lerpVectors(startTarget, endTarget, e);
+    camera.fov = startFov + (endFov - startFov) * e;
+    camera.updateProjectionMatrix();
+    if (t < 1) requestAnimationFrame(step);
+    else camAnimating = false;
+  }
+  requestAnimationFrame(step);
+}
+
+function playAllCamKeys() {
+  if (camKeys.length < 2) { showToast('Need at least 2 keyframes'); return; }
+  let i = 0;
+  function playNext() {
+    if (i >= camKeys.length) return;
+    gotoCamKey(i, true);
+    i++;
+    if (i < camKeys.length) setTimeout(playNext, 1200);
+  }
+  playNext();
+}
+
+function saveCamKeysToStorage() {
+  localStorage.setItem('cutlist_cam_keys', JSON.stringify(camKeys));
+}
+
+function renderCamList() {
+  const el = document.getElementById('camList');
+  if (!camKeys.length) { el.innerHTML = '<div style="font-size:0.65rem;color:#86868b;padding:4px">Orbit to a view, then Save</div>'; return; }
+  el.innerHTML = camKeys.map((k, i) =>
+    `<div class="cam-key" onclick="gotoCamKey(${i})">
+      <span class="cam-num">${i + 1}</span>
+      <span class="cam-name">${k.name}</span>
+      <button class="cam-del" onclick="event.stopPropagation();deleteCamKey(${i})">&times;</button>
+    </div>`
+  ).join('') +
+  `<div class="cam-key" onclick="playAllCamKeys()" style="justify-content:center;margin-top:4px;background:#0071e3;">
+    <span class="cam-name" style="color:white;text-align:center">Play All</span>
+  </div>`;
+}
+
+function copyCamKeys() {
+  navigator.clipboard.writeText(JSON.stringify(camKeys, null, 2))
+    .then(() => showToast('Camera keyframes copied'));
+}
+
+// ── THEME ──
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  const newTheme = isDark ? 'light' : 'dark';
+  html.setAttribute('data-theme', newTheme);
+  localStorage.setItem('cutlist_theme', newTheme);
+  document.getElementById('themeToggle').textContent = newTheme === 'dark' ? '☀' : '☾';
+  // Update Three.js scene background
+  if (scene) {
+    scene.background = new THREE.Color(newTheme === 'dark' ? 0x1a1a2e : 0xe8e8ed);
+  }
+}
+
+// Load saved theme
+const savedTheme = localStorage.getItem('cutlist_theme') || 'light';
+if (savedTheme === 'dark') {
+  document.documentElement.setAttribute('data-theme', 'dark');
+  document.getElementById('themeToggle').textContent = '☀';
+}
+
+window.toggleTheme = toggleTheme;
+
+window.toggleCamPanel = toggleCamPanel;
+window.saveCamKey = saveCamKey;
+window.deleteCamKey = deleteCamKey;
+window.gotoCamKey = gotoCamKey;
+window.playAllCamKeys = playAllCamKeys;
+window.copyCamKeys = copyCamKeys;
+renderCamList();
+
+// ── TUNER ──
+let tunerEnvMapVal = 0.8;
+let tunerMetalnessOffset = 0;
+let tunerRoughnessOffset = 0;
+
+function toggleTuner() {
+  document.getElementById('tunerPanel').classList.toggle('open');
+}
+
+function tuneExposure(v) {
+  renderer.toneMappingExposure = parseFloat(v);
+  document.getElementById('tvExposure').textContent = v;
+}
+
+function tuneKey(v) {
+  key.intensity = parseFloat(v);
+  document.getElementById('tvKey').textContent = v;
+}
+
+function tuneFill(v) {
+  fillLight.intensity = parseFloat(v);
+  document.getElementById('tvFill').textContent = v;
+}
+
+function tuneRim(v) {
+  rimLight.intensity = parseFloat(v);
+  document.getElementById('tvRim').textContent = v;
+}
+
+function tuneAmbient(v) {
+  ambLight.intensity = parseFloat(v);
+  document.getElementById('tvAmb').textContent = v;
+}
+
+function tuneEnvMap(v) {
+  tunerEnvMapVal = parseFloat(v);
+  document.getElementById('tvEnv').textContent = v;
+  if (sawModel) {
+    sawModel.traverse(child => {
+      if (child.isMesh) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => { if (m) { m.envMapIntensity = tunerEnvMapVal; m.needsUpdate = true; } });
+      }
+    });
+  }
+}
+
+function tuneMetalness(v) {
+  tunerMetalnessOffset = parseFloat(v) - 0.5; // -0.5 to +0.5 offset
+  document.getElementById('tvMetal').textContent = v;
+  applyMaterialTuning();
+}
+
+function tuneRoughness(v) {
+  tunerRoughnessOffset = parseFloat(v) - 0.5;
+  document.getElementById('tvRough').textContent = v;
+  applyMaterialTuning();
+}
+
+function applyMaterialTuning() {
+  if (!sawModel) return;
+  sawModel.traverse(child => {
+    if (child.isMesh) {
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      mats.forEach(m => {
+        if (!m) return;
+        const c = m.color || new THREE.Color(0.5, 0.5, 0.5);
+        const brightness = (c.r + c.g + c.b) / 3;
+        // Base values (same as fixMaterial)
+        let baseMetal, baseRough;
+        const isYellow = c.r > 0.7 && c.g > 0.5 && c.b < 0.2;
+        const isRed = c.r > 0.6 && c.g < 0.2 && c.b < 0.2;
+        if (isYellow) { baseMetal = 0.1; baseRough = 0.6; }
+        else if (isRed) { baseMetal = 0.1; baseRough = 0.5; }
+        else if (brightness > 0.6) { baseMetal = 0.7; baseRough = 0.35; }
+        else if (brightness > 0.3) { baseMetal = 0.5; baseRough = 0.5; }
+        else { baseMetal = 0.3; baseRough = 0.7; }
+        m.metalness = Math.max(0, Math.min(1, baseMetal + tunerMetalnessOffset));
+        m.roughness = Math.max(0, Math.min(1, baseRough + tunerRoughnessOffset));
+        m.needsUpdate = true;
+      });
+    }
+  });
+}
+
+function exportTunerSettings() {
+  const settings = {
+    exposure: renderer.toneMappingExposure,
+    keyLight: key.intensity,
+    fillLight: fillLight.intensity,
+    rimLight: rimLight.intensity,
+    ambient: ambLight.intensity,
+    envMap: tunerEnvMapVal,
+    metalness: (0.5 + tunerMetalnessOffset).toFixed(2),
+    roughness: (0.5 + tunerRoughnessOffset).toFixed(2),
+  };
+  const txt = JSON.stringify(settings, null, 2);
+  navigator.clipboard.writeText(txt).then(() => showToast('Settings copied to clipboard'));
+  console.log('Tuner settings:', txt);
+}
+
+let edgeLineMode = 0; // 0=off, 1=overlay, 2=wireframe only
+const edgeLinePairs = []; // [{mesh, line}]
+const edgeLineMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.15 });
+const edgeLineMatWire = new THREE.LineBasicMaterial({ color: 0x333333, transparent: true, opacity: 0.6 });
+
+function toggleFlatNormals(v) {
+  const flat = parseInt(v) === 1;
+  document.getElementById('tvFlat').textContent = flat ? 'On' : 'Off';
+  if (!sawModel) return;
+  sawModel.traverse(child => {
+    if (child.isMesh && child.geometry) {
+      child.geometry.computeVertexNormals();
+    }
+  });
+}
+
+function buildEdgeLines() {
+  // Remove old
+  edgeLinePairs.forEach(p => { if (p.line.parent) p.line.parent.remove(p.line); });
+  edgeLinePairs.length = 0;
+  if (!sawModel) return;
+
+  sawModel.traverse(child => {
+    if (child.isMesh && child.geometry) {
+      const edges = new THREE.EdgesGeometry(child.geometry, 30);
+      const line = new THREE.LineSegments(edges, edgeLineMode === 2 ? edgeLineMatWire : edgeLineMat);
+      // Parent the line to the same parent as the mesh so it moves with it
+      child.add(line);
+      edgeLinePairs.push({ mesh: child, line });
+    }
+  });
+}
+
+function toggleEdgeLines(v) {
+  edgeLineMode = parseInt(v);
+  document.getElementById('tvEdge').textContent = ['Off', 'Overlay', 'Wire Only'][edgeLineMode];
+
+  // Remove existing
+  edgeLinePairs.forEach(p => { if (p.line.parent) p.line.parent.remove(p.line); });
+  edgeLinePairs.length = 0;
+
+  if (edgeLineMode === 0) {
+    // Restore mesh visibility
+    allMeshes.forEach(m => {
+      if (!(sawConfig?.hidden?.includes(m.name))) {
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        mats.forEach(mat => { if (mat) { mat.visible = true; mat.needsUpdate = true; } });
+      }
+    });
+    return;
+  }
+
+  buildEdgeLines();
+
+  if (edgeLineMode === 2) {
+    // Hide mesh surfaces, only show edge lines
+    allMeshes.forEach(m => {
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      mats.forEach(mat => { if (mat) { mat.visible = false; mat.needsUpdate = true; } });
+    });
+  } else {
+    // Overlay: show both
+    allMeshes.forEach(m => {
+      if (!(sawConfig?.hidden?.includes(m.name))) {
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        mats.forEach(mat => { if (mat) { mat.visible = true; mat.needsUpdate = true; } });
+      }
+    });
+  }
+}
+
+window.toggleFlatNormals = toggleFlatNormals;
+window.toggleEdgeLines = toggleEdgeLines;
+
+window.toggleTuner=toggleTuner; window.tuneExposure=tuneExposure;
+window.tuneKey=tuneKey; window.tuneFill=tuneFill; window.tuneRim=tuneRim;
+window.tuneAmbient=tuneAmbient; window.tuneEnvMap=tuneEnvMap;
+window.tuneMetalness=tuneMetalness; window.tuneRoughness=tuneRoughness;
+window.exportTunerSettings=exportTunerSettings;
+
+// ── PROJECTS (multiple cut lists) ──
+let currentProject = null; // null = showing project list
+let projects = JSON.parse(localStorage.getItem('cutlist_projects') || '{"Default":[]}');
+let viewMode = 'projects'; // 'projects' or 'cuts'
+
+function showProjectList() {
+  // Save current cuts if in a project
+  if (currentProject) {
+    projects[currentProject] = JSON.parse(JSON.stringify(cuts));
+    saveAllProjects();
+  }
+  viewMode = 'projects';
+  currentProject = null;
+  document.getElementById('projNav').style.display = 'none';
+  document.getElementById('cutListItems').style.display = 'none';
+  document.getElementById('projectListItems').style.display = 'block';
+  // Keep add form visible
+  renderProjectList();
+  clearVis();
+}
+
+function enterProject(name) {
+  if (currentProject) {
+    projects[currentProject] = JSON.parse(JSON.stringify(cuts));
+  }
+  currentProject = name;
+  viewMode = 'cuts';
+  cuts.length = 0;
+  (projects[name] || []).forEach(c => cuts.push(c));
+  activeCutIndex = cuts.length > 0 ? 0 : -1;
+
+  document.getElementById('projNav').style.display = 'flex';
+  document.getElementById('projCurrentName').textContent = name;
+  document.getElementById('cutListItems').style.display = 'block';
+  document.getElementById('projectListItems').style.display = 'none';
+  // Add form stays visible
+
+  renderCutList(); updateStats();
+  if (activeCutIndex >= 0) selectCut(0); else clearVis();
+  saveAllProjects();
+}
+
+function switchProject(name) { enterProject(name); }
+
+function newProject() {
+  const name = prompt('Project name:');
+  if (!name || projects[name]) { if (projects[name]) showToast('Name already exists'); return; }
+  projects[name] = [];
+  saveAllProjects();
+  enterProject(name);
+}
+
+function deleteProject(name) {
+  if (Object.keys(projects).length <= 1) { showToast("Can't delete last project"); return; }
+  if (!confirm(`Delete "${name}"?`)) return;
+  delete projects[name];
+  if (currentProject === name) currentProject = null;
+  saveAllProjects();
+  showProjectList();
+}
+
+function renderProjectList() {
+  const el = document.getElementById('projectListItems');
+  const names = Object.keys(projects);
+  el.innerHTML = names.map(name => {
+    const cutList = projects[name] || [];
+    const total = cutList.length;
+    const done = cutList.filter(c => c.done).length;
+    return `<div class="proj-item" onclick="enterProject('${name.replace(/'/g, "\\'")}')">
+      <div class="proj-icon">&#9998;</div>
+      <div class="proj-body">
+        <div class="proj-name">${name}</div>
+        <div class="proj-meta">${total} cut${total !== 1 ? 's' : ''} &middot; ${done} done</div>
+      </div>
+      <button class="proj-del" onclick="event.stopPropagation();deleteProject('${name.replace(/'/g, "\\'")}')" title="Delete">&times;</button>
+    </div>`;
+  }).join('') +
+  `<button class="proj-add" onclick="newProject()">+ New Project</button>`;
+}
+
+function saveAllProjects() {
+  if (currentProject) projects[currentProject] = JSON.parse(JSON.stringify(cuts));
+  // Safety: never overwrite with empty data if there was existing data
+  const existing = localStorage.getItem('cutlist_projects');
+  if (existing && Object.keys(projects).length === 0) {
+    console.warn('Refusing to save empty projects over existing data');
+    return;
+  }
+  localStorage.setItem('cutlist_projects', JSON.stringify(projects));
+  localStorage.setItem('cutlist_current_project', currentProject || '');
+}
+
+// ── CSV EXPORT/IMPORT ──
+function exportCSV() {
+  const header = 'Label,Length,Unit,Miter,Bevel,Qty,Orientation,Done\n';
+  const rows = cuts.map(c =>
+    `"${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},1,${c.orientation},${c.done}`
+  ).join('\n');
+  const csv = header + rows;
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentProject}_cutlist.csv`;
+  a.click();
+  showToast('CSV exported');
+}
+
+function importCSV(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const lines = e.target.result.split('\n').filter(l => l.trim());
+    const header = lines[0].toLowerCase();
+    if (!header.includes('label') && !header.includes('length')) {
+      showToast('Invalid CSV format');
+      return;
+    }
+    // Parse rows (skip header)
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].match(/(".*?"|[^,]+)/g)?.map(s => s.replace(/^"|"$/g, '').trim());
+      if (!cols || cols.length < 2) continue;
+      const label = cols[0] || `Import ${i}`;
+      const length = parseFloat(cols[1]);
+      const unit = cols[2] || 'in';
+      const angle = parseFloat(cols[3]) || 90;
+      const tilt = parseFloat(cols[4]) || 0;
+      const qty = parseInt(cols[5]) || 1;
+      const orientation = cols[6] || 'flat';
+      const done = cols[7] === 'true';
+      if (isNaN(length) || length <= 0) continue;
+      const mm = unit === 'in' ? length * 25.4 : unit === 'cm' ? length * 10 : length;
+      for (let q = 0; q < qty; q++) {
+        cuts.push({ label: qty > 1 ? `${label} (${q+1}/${qty})` : label, mm, angle, tilt, orientation, inputUnit: unit, done });
+        added++;
+      }
+    }
+    renderCutList(); updateStats(); saveCuts();
+    if (activeCutIndex === -1 && cuts.length > 0) selectCut(0);
+    showToast(`Imported ${added} cuts`);
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// Load saved project on init
+const savedProject = localStorage.getItem('cutlist_current_project');
+if (savedProject && projects[savedProject]) {
+  enterProject(savedProject);
+} else {
+  showProjectList();
+}
+
+window.addCut=addCut; window.removeCut=removeCut; window.toggleDone=toggleDone;
+window.selectCut=selectCut; window.setDisplayUnit=setDisplayUnit;
+window.setOrientation=setOrientation; window.triggerCut=triggerCut;
+window.switchProject=switchProject; window.newProject=newProject;
+window.deleteProject=deleteProject; window.exportCSV=exportCSV; window.importCSV=importCSV;
+window.showProjectList=showProjectList; window.enterProject=enterProject; window.renderProjectList=renderProjectList;
+window.openNumpad=openNumpad; window.closeNumpad=closeNumpad;
+window.numpadType=numpadType; window.numpadBackspace=numpadBackspace;
+window.numpadClear=numpadClear; window.numpadSetUnit=numpadSetUnit;
+window.numpadSetField=numpadSetField; window.numpadConfirm=numpadConfirm;
+
+document.addEventListener('keydown', (e) => {
+  const inInput = document.activeElement.closest('.add-form') && document.activeElement.tagName!=='BUTTON';
+  if (e.key==='Enter' && (inInput||document.activeElement===document.body)) { e.preventDefault(); addCut(); }
+  if (e.key==='ArrowDown' && cuts.length) { e.preventDefault(); selectCut(Math.min(activeCutIndex+1,cuts.length-1)); }
+  if (e.key==='ArrowUp' && cuts.length) { e.preventDefault(); selectCut(Math.max(activeCutIndex-1,0)); }
+  if (e.key===' ' && document.activeElement===document.body && activeCutIndex>=0) { e.preventDefault(); toggleDone(activeCutIndex); }
+  if ((e.key==='c'||e.key==='C') && document.activeElement===document.body && activeCutIndex>=0) { e.preventDefault(); triggerCut(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><body>
+<pre id="out">Loading...</pre>
+<script>
+const raw = localStorage.getItem('cutlist_saw_step_config');
+if (raw) {
+  document.getElementById('out').textContent = raw;
+  // Also auto-download
+  const blob = new Blob([raw], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'saw_config.json'; a.click();
+} else {
+  document.getElementById('out').textContent = 'No saved config in localStorage';
+}
+</script></body></html>
