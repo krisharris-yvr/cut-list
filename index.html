@@ -1210,10 +1210,6 @@
         <button class="cam-export" onclick="copyCamKeys()">Copy All Keyframes</button>
       </div>
       <div class="scene-hint" id="sceneHint">Add a cut to begin</div>
-      <button class="cut-btn-float" id="cutBtn" style="display:none" onclick="triggerCut()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
-        Animate Cut
-      </button>
     </div>
   </div>
 
@@ -1255,6 +1251,30 @@
           <label>Qty</label>
           <input type="number" id="cutQty" value="1" min="1" max="99">
         </div>
+        <div class="field" style="flex:0 0 70px">
+          <label>Material</label>
+          <select id="cutMaterial" onchange="onMaterialChange()">
+            <option value="2x4">2x4</option>
+            <option value="2x2">2x2</option>
+            <option value="2x6">2x6</option>
+            <option value="2x8">2x8</option>
+            <option value="4x4">4x4</option>
+            <option value="4x6">4x6</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row" id="customMaterialRow" style="display:none">
+        <div class="field narrow">
+          <label>Width"</label>
+          <input type="number" id="customWidth" value="3.5" min="0.5" max="24" step="0.25">
+        </div>
+        <div class="field narrow">
+          <label>Thick"</label>
+          <input type="number" id="customThick" value="1.5" min="0.5" max="12" step="0.25">
+        </div>
+      </div>
+      <div class="field-row">
         <div class="field">
           <label>Orientation</label>
           <div class="orient-pills">
@@ -1263,7 +1283,7 @@
               Flat
             </button>
             <button class="orient-pill" data-orient="edge" onclick="setOrientation('edge')">
-              <svg width="28" height="14" viewBox="0 0 28 14"><rect x="10" y="1" width="8" height="12" rx="1" fill="#c4956a" stroke="#a07550" stroke-width="0.8"/></svg>
+              <svg width="28" height="14" viewBox="0 0 28 14"><rect x="11" y="0" width="6" height="13" rx="1" fill="#c4956a" stroke="#a07550" stroke-width="0.8"/></svg>
               Edge
             </button>
           </div>
@@ -1401,7 +1421,7 @@ const canvas = document.getElementById('threeCanvas');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-// renderer.localClippingEnabled = true;
+renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1562,8 +1582,8 @@ function loadModel() {
     // Fix materials, recompute normals, collect meshes
     sawModel.traverse(child => {
       if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
+        child.castShadow = false;
+        child.receiveShadow = false;
 
         // Recompute smooth normals — STEP export often has bad/flat normals
         if (child.geometry) {
@@ -1812,10 +1832,12 @@ function updateWoodForCut(cut) {
   tablePos.applyEuler(sawModel.rotation);
   tablePos.add(sawModel.position);
 
-  // Wood dimensions: 2x4 = 1.5" x 3.5"
+  // Wood dimensions from material selection
   const inch = 25.4 * modelScale;
-  const woodWidth = 3.5 * inch;
-  const woodThick = 1.5 * inch;
+  const matW = cut.matWidth || 3.5;
+  const matT = cut.matThick || 1.5;
+  const woodWidth = matW * inch;
+  const woodThick = matT * inch;
 
   let depthZ, heightY; // depth = into fence, height = up from table
   if (cut.orientation === 'edge') {
@@ -1886,29 +1908,36 @@ function rebuildWood(stopX, woodY, woodZ, heightY, depthZ, stockLen) {
 
   const kerf = 0.003; // saw blade width in scene units
 
-  // KEEP PIECE: from fence stop to blade
-  const keepLen = Math.max(0.01, bladeX - kerf/2 - stopX);
-  const keepCenterX = stopX + keepLen / 2;
+  // Both pieces are full stock length — clipping planes slice at blade angle
+  const woodCenterX = stopX + stockLen / 2;
 
-  // KEEP PIECE: fence stop to blade
+  // Create clipping planes with default perpendicular cut
+  // These get updated per-frame in the animation loop when blade mesh is available
+  const keepClip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), bladeX + 0.001);
+  const offcutClip = new THREE.Plane(new THREE.Vector3(1, 0, 0), -bladeX + 0.001);
+
+  // KEEP PIECE
   const keepMaterial = woodMat.clone();
   keepMaterial.map = cachedWoodTex;
-  const keepBody = new THREE.Mesh(new THREE.BoxGeometry(keepLen, heightY, depthZ), keepMaterial);
+  keepMaterial.clippingPlanes = [keepClip];
+  const keepBody = new THREE.Mesh(new THREE.BoxGeometry(stockLen, heightY, depthZ), keepMaterial);
   keepBody.castShadow = true; keepBody.receiveShadow = true;
-  keepBody.position.set(keepCenterX, woodY, woodZ);
+  keepBody.position.set(woodCenterX, woodY, woodZ);
   woodGroup.add(keepBody);
   woodBody = keepBody;
 
-  // OFFCUT: blade to end of stock
-  const offcutLen = Math.max(0.01, stockLen - keepLen - kerf);
-  const offcutStartX = bladeX + kerf / 2;
-  const offcutCenterX = offcutStartX + offcutLen / 2;
+  // OFFCUT
   const offcutMaterial = offcutMat.clone();
   offcutMaterial.map = cachedOffcutTex;
-  const offcutBody = new THREE.Mesh(new THREE.BoxGeometry(offcutLen, heightY, depthZ), offcutMaterial);
+  offcutMaterial.clippingPlanes = [offcutClip];
+  const offcutBody = new THREE.Mesh(new THREE.BoxGeometry(stockLen, heightY, depthZ), offcutMaterial);
   offcutBody.castShadow = true; offcutBody.receiveShadow = true;
-  offcutBody.position.set(offcutCenterX, woodY, woodZ);
+  offcutBody.position.set(woodCenterX, woodY, woodZ);
   woodGroup.add(offcutBody);
+
+  // Store clip planes on the group so animation loop can update them
+  woodGroup._keepClip = keepClip;
+  woodGroup._offcutClip = offcutClip;
 
   // End grain — left end (fence stop side)
   const endGeo = new THREE.PlaneGeometry(depthZ, heightY);
@@ -1917,13 +1946,11 @@ function rebuildWood(stopX, woodY, woodZ, heightY, depthZ, stockLen) {
   endL.position.set(stopX, woodY, woodZ);
   woodGroup.add(endL);
 
-  // End grain — right end (offcut far end)
+  // End grain — right end
   const endR = new THREE.Mesh(endGeo, endGrainMat);
   endR.rotation.y = Math.PI / 2;
-  endR.position.set(offcutStartX + offcutLen, woodY, woodZ);
+  endR.position.set(stopX + stockLen, woodY, woodZ);
   woodGroup.add(endR);
-
-  // Cut faces handled by clipping planes — no static end grain needed at cut line
 
   // Cut line on wood — red line at blade contact X
   if (refs?.bladeContact) {
@@ -2155,6 +2182,16 @@ function animate() {
       cutPlane.position.set(cutIntX, wy, wz);
       laserGroup.add(cutPlane);
 
+      // Update wood clipping planes to match blade angle
+      if (woodGroup && woodGroup._keepClip && woodGroup._offcutClip) {
+        const clipPoint = new THREE.Vector3(cutIntX, wy, wz);
+        const d = bladeNormal.dot(clipPoint);
+        woodGroup._keepClip.normal.copy(bladeNormal).negate();
+        woodGroup._keepClip.constant = d + 0.001;
+        woodGroup._offcutClip.normal.copy(bladeNormal);
+        woodGroup._offcutClip.constant = -d + 0.001;
+      }
+
       // FRONT FACE: intersect blade plane with Z = woodFront
       const frontZ = woodFront + 0.002;
       const frontDir = new THREE.Vector3().crossVectors(bladeNormal, new THREE.Vector3(0, 0, 1)).normalize();
@@ -2263,6 +2300,32 @@ function toFraction(d) {
 
 function sfx(u) { return u==='in'||u==='frac' ? '"' : u==='mm' ? ' mm' : ' cm'; }
 
+// ── MATERIAL DIMENSIONS (actual lumber sizes in inches) ──
+const MATERIAL_DIMS = {
+  '2x2': { width: 1.5, thick: 1.5 },
+  '2x4': { width: 3.5, thick: 1.5 },
+  '2x6': { width: 5.5, thick: 1.5 },
+  '2x8': { width: 7.25, thick: 1.5 },
+  '4x4': { width: 3.5, thick: 3.5 },
+  '4x6': { width: 5.5, thick: 3.5 },
+};
+
+function getMaterialDims(material) {
+  if (MATERIAL_DIMS[material]) return MATERIAL_DIMS[material];
+  // Custom
+  return {
+    width: parseFloat(document.getElementById('customWidth')?.value) || 3.5,
+    thick: parseFloat(document.getElementById('customThick')?.value) || 1.5,
+  };
+}
+
+function onMaterialChange() {
+  const val = document.getElementById('cutMaterial').value;
+  document.getElementById('customMaterialRow').style.display = val === 'custom' ? 'flex' : 'none';
+}
+
+window.onMaterialChange = onMaterialChange;
+
 function addCut() {
   // Auto-enter Default project if viewing project list
   if (!currentProject) {
@@ -2276,10 +2339,13 @@ function addCut() {
   const mm = parseLength(nE.value, uE.value);
   if (isNaN(mm)) { showToast('Enter a valid length'); nE.focus(); return; }
   const angle = parseFloat(aE.value)||90, tilt = parseFloat(tE.value)||0, qty = parseInt(qE.value)||1;
+  const material = document.getElementById('cutMaterial').value;
+  const matDims = getMaterialDims(material);
   const label = lE.value.trim() || `Cut ${cuts.length+1}`;
   for (let i = 0; i < qty; i++)
     cuts.push({ label: qty>1?`${label} (${i+1}/${qty})`:label, mm, angle: Math.min(135,Math.max(45,angle)),
-      tilt: Math.min(48,Math.max(-48,tilt)), orientation: woodOrientation, inputUnit: uE.value, done: false });
+      tilt: Math.min(48,Math.max(-48,tilt)), orientation: woodOrientation, material,
+      matWidth: matDims.width, matThick: matDims.thick, inputUnit: uE.value, done: false });
   lE.value=''; nE.value=''; aE.value='90'; tE.value='0'; qE.value='1'; nE.focus();
   renderCutList();
   if (activeCutIndex===-1) selectCut(0);
@@ -2320,7 +2386,7 @@ function selectCut(i) {
   document.getElementById('angleValue').textContent = cut.angle + '\u00B0';
   document.getElementById('bevelValue').textContent = (cut.tilt || 0) + '\u00B0';
   document.getElementById('sceneHint').textContent = 'Drag to orbit';
-  document.getElementById('cutBtn').style.display = 'flex';
+  // cutBtn removed
   document.getElementById('orientBadge').style.display = 'block';
   document.getElementById('orientLabel').textContent = cut.orientation === 'edge' ? 'On Edge' : 'Flat';
 
@@ -2334,7 +2400,7 @@ function clearVis() {
   document.getElementById('angleValue').textContent='90\u00B0';
   document.getElementById('bevelValue').textContent='0\u00B0';
   document.getElementById('sceneHint').textContent='Add a cut to begin';
-  document.getElementById('cutBtn').style.display = 'none';
+  // cutBtn removed
   document.getElementById('orientBadge').style.display = 'none';
   anim.idleSway = true;
   anim.miterAngle = 0;
@@ -2351,10 +2417,11 @@ function renderCutList() {
     const dv=formatValue(cut.mm,cut.inputUnit)+sfx(cut.inputUnit);
     const ab=cut.angle!==90?` \u00B7 ${cut.angle}\u00B0`:'';
     const tb=cut.tilt?` \u00B7 ${cut.tilt}\u00B0 bevel`:'';
+    const mb=cut.material && cut.material!=='2x4' ? ` \u00B7 ${cut.material}` : '';
     const ob=cut.orientation==='edge'?' \u00B7 edge':'';
     return `<div class="cut-item ${i===activeCutIndex?'active':''} ${cut.done?'done':''}" onclick="selectCut(${i})">
       <div class="cut-idx">${i+1}</div>
-      <div class="cut-body"><div class="cut-name">${cut.label}</div><div class="cut-meta">${dv}${ab}${tb}${ob}</div></div>
+      <div class="cut-body"><div class="cut-name" ondblclick="event.stopPropagation();renameCut(${i},this)">${cut.label}</div><div class="cut-meta">${dv}${ab}${tb}${mb}${ob}</div></div>
       <div class="cut-dim">${formatValue(cut.mm,displayUnit)}${sfx(displayUnit)}</div>
       <div class="cut-actions">
         <button class="act-btn ${cut.done?'undo':'check'}" onclick="event.stopPropagation();toggleDone(${i})" title="${cut.done?'Undo':'Done'}">
@@ -3134,13 +3201,14 @@ function renderProjectList() {
     return `<div class="proj-item" onclick="enterProject('${name.replace(/'/g, "\\'")}')">
       <div class="proj-icon">&#9998;</div>
       <div class="proj-body">
-        <div class="proj-name">${name}</div>
+        <div class="proj-name" ondblclick="event.stopPropagation();renameProject('${name.replace(/'/g, "\\'")}',this)">${name}</div>
         <div class="proj-meta">${total} cut${total !== 1 ? 's' : ''} &middot; ${done} done</div>
       </div>
       <button class="proj-del" onclick="event.stopPropagation();deleteProject('${name.replace(/'/g, "\\'")}')" title="Delete">&times;</button>
     </div>`;
   }).join('') +
-  `<button class="proj-add" onclick="newProject()">+ New Project</button>`;
+  `<button class="proj-add" onclick="newProject()">+ New Project</button>` +
+  `<button class="proj-add" onclick="exportAllCSV()" style="border-color:rgba(0,113,227,0.3);color:#0071e3;margin-top:4px">Export All Projects CSV</button>`;
 }
 
 function saveAllProjects() {
@@ -3157,9 +3225,9 @@ function saveAllProjects() {
 
 // ── CSV EXPORT/IMPORT ──
 function exportCSV() {
-  const header = 'Label,Length,Unit,Miter,Bevel,Qty,Orientation,Done\n';
+  const header = 'Label,Length,Unit,Miter,Bevel,Material,Qty,Orientation,Done\n';
   const rows = cuts.map(c =>
-    `"${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},1,${c.orientation},${c.done}`
+    `"${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},${c.material||'2x4'},1,${c.orientation},${c.done}`
   ).join('\n');
   const csv = header + rows;
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -3221,8 +3289,77 @@ window.addCut=addCut; window.removeCut=removeCut; window.toggleDone=toggleDone;
 window.selectCut=selectCut; window.setDisplayUnit=setDisplayUnit;
 window.setOrientation=setOrientation; window.triggerCut=triggerCut;
 window.switchProject=switchProject; window.newProject=newProject;
+// ── RENAME ──
+function renameCut(i, el) {
+  const current = cuts[i].label;
+  el.contentEditable = true;
+  el.focus();
+  // Select all text
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  window.getSelection().removeAllRanges();
+  window.getSelection().addRange(range);
+
+  const finish = () => {
+    el.contentEditable = false;
+    const newName = el.textContent.trim();
+    if (newName && newName !== current) {
+      cuts[i].label = newName;
+      saveCuts();
+    } else {
+      el.textContent = current;
+    }
+  };
+  el.onblur = finish;
+  el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } };
+}
+
+function renameProject(oldName, el) {
+  el.contentEditable = true;
+  el.focus();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  window.getSelection().removeAllRanges();
+  window.getSelection().addRange(range);
+
+  const finish = () => {
+    el.contentEditable = false;
+    const newName = el.textContent.trim();
+    if (newName && newName !== oldName && !projects[newName]) {
+      projects[newName] = projects[oldName];
+      delete projects[oldName];
+      if (currentProject === oldName) currentProject = newName;
+      saveAllProjects();
+      renderProjectList();
+    } else {
+      el.textContent = oldName;
+    }
+  };
+  el.onblur = finish;
+  el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } };
+}
+
+// ── EXPORT ALL PROJECTS CSV ──
+function exportAllCSV() {
+  const header = 'Project,Label,Length,Unit,Miter,Bevel,Material,Qty,Orientation,Done\n';
+  const rows = [];
+  Object.entries(projects).forEach(([projName, cutList]) => {
+    (cutList || []).forEach(c => {
+      rows.push(`"${projName}","${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},${c.material||'2x4'},1,${c.orientation},${c.done}`);
+    });
+  });
+  const csv = header + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'all_projects_cutlist.csv';
+  a.click();
+  showToast('All projects exported');
+}
+
 window.deleteProject=deleteProject; window.exportCSV=exportCSV; window.importCSV=importCSV;
 window.showProjectList=showProjectList; window.enterProject=enterProject; window.renderProjectList=renderProjectList;
+window.renameCut=renameCut; window.renameProject=renameProject; window.exportAllCSV=exportAllCSV;
 window.openNumpad=openNumpad; window.closeNumpad=closeNumpad;
 window.numpadType=numpadType; window.numpadBackspace=numpadBackspace;
 window.numpadClear=numpadClear; window.numpadSetUnit=numpadSetUnit;
