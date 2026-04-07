@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Framer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f2f7; --text: #1d1d1f; --dim: #86868b; --card: white;
+    --border: rgba(0,0,0,0.08); --accent: #0071e3; --accent2: #34c759;
+    --warn: #ff9f0a; --danger: #ff3b30;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased; }
+
+  .app { display:grid; grid-template-columns:340px 1fr 300px; height:100vh; }
+  @media(max-width:1100px) { .app { grid-template-columns:1fr; } }
+
+  /* Left Panel — Wall Setup */
+  .setup-panel { background:var(--card); border-right:1px solid var(--border); overflow-y:auto; padding:20px; }
+  .setup-panel h1 { font-size:1.3rem; font-weight:700; margin-bottom:4px; }
+  .setup-panel .sub { font-size:0.75rem; color:var(--dim); margin-bottom:16px; }
+  .section-title { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--dim); margin:16px 0 8px; }
+
+  .field { margin-bottom:10px; }
+  .field label { display:block; font-size:0.65rem; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin-bottom:3px; }
+  .field input, .field select { width:100%; border:1.5px solid #e8e8ed; border-radius:8px; padding:8px 10px; font-size:0.9rem; font-family:inherit; color:var(--text); outline:none; background:#fafafa; }
+  .field input:focus, .field select:focus { border-color:var(--accent); }
+  .field-row { display:flex; gap:8px; }
+  .field-row .field { flex:1; }
+
+  .btn { padding:10px 16px; border:none; border-radius:8px; font-size:0.85rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; width:100%; }
+  .btn-primary { background:var(--accent); color:white; }
+  .btn-primary:hover { background:#005bb5; }
+  .btn-secondary { background:#e8e8ed; color:var(--text); }
+  .btn-danger { background:var(--danger); color:white; }
+  .btn-sm { padding:6px 10px; font-size:0.72rem; width:auto; }
+
+  /* Opening list */
+  .opening-item { background:#f8f8fa; border-radius:8px; padding:10px; margin-bottom:6px; border:1px solid var(--border); }
+  .opening-item .oi-header { display:flex; justify-content:space-between; align-items:center; }
+  .opening-item .oi-title { font-size:0.82rem; font-weight:600; }
+  .opening-item .oi-meta { font-size:0.68rem; color:var(--dim); margin-top:2px; }
+  .opening-item .oi-del { background:none; border:none; color:var(--danger); cursor:pointer; font-size:0.9rem; }
+
+  /* Center — Visual Wall */
+  .wall-view { background:#1a1a2e; position:relative; overflow:hidden; }
+  .wall-canvas { width:100%; height:100%; }
+
+  /* Right Panel — Cut List */
+  .cutlist-panel { background:var(--card); border-left:1px solid var(--border); overflow-y:auto; padding:16px; }
+  .cutlist-panel h2 { font-size:0.95rem; font-weight:700; margin-bottom:12px; }
+
+  .cut-group { margin-bottom:12px; }
+  .cut-group-title { font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--dim); margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid var(--border); }
+
+  .cut-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; margin-bottom:3px; font-size:0.78rem; }
+  .cut-row:hover { background:#f5f5f7; }
+  .cut-num { width:24px; height:24px; border-radius:50%; background:#c4956a; color:white; display:flex; align-items:center; justify-content:center; font-size:0.62rem; font-weight:700; flex-shrink:0; }
+  .cut-num.plate { background:#8a7060; }
+  .cut-num.header { background:#9b6fb0; }
+  .cut-num.king { background:#7ab87a; }
+  .cut-num.cripple { background:#c87a6a; }
+  .cut-num.trimmer { background:#6ab0c8; }
+  .cut-num.blocking { background:#d4a040; }
+  .cut-desc { flex:1; }
+  .cut-len { font-weight:600; font-variant-numeric:tabular-nums; }
+
+  .summary-box { background:#f0f7ff; border-radius:10px; padding:12px; margin-bottom:12px; }
+  .summary-row { display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:4px; }
+  .summary-row .sr-label { color:var(--dim); }
+  .summary-row .sr-val { font-weight:600; }
+
+  .export-btns { display:flex; gap:6px; margin-top:12px; }
+
+  /* Legend */
+  .legend { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .legend-item { display:flex; align-items:center; gap:4px; font-size:0.65rem; color:var(--dim); }
+  .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(100px); background:#1d1d1f; color:white; padding:10px 24px; border-radius:100px; font-size:0.85rem; opacity:0; transition:all 0.3s; z-index:100; }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left: Wall Setup -->
+  <div class="setup-panel">
+    <h1>Room Framer</h1>
+    <div class="sub">Visual wall framing calculator</div>
+
+    <div class="section-title">Wall Dimensions</div>
+    <div class="field-row">
+      <div class="field"><label>Width</label><input type="text" id="wallWidth" value="12'" placeholder="12' or 144"></div>
+      <div class="field"><label>Height</label><input type="text" id="wallHeight" value="8'" placeholder="8' or 96"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Stud Spacing</label>
+        <select id="studSpacing"><option value="16" selected>16" OC</option><option value="24">24" OC</option><option value="12">12" OC</option></select>
+      </div>
+      <div class="field"><label>Stud Size</label>
+        <select id="studSize"><option value="2x4" selected>2x4</option><option value="2x6">2x6</option><option value="2x8">2x8</option></select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Wall Type</label>
+        <select id="wallType">
+          <option value="exterior" selected>Exterior / Loadbearing</option>
+          <option value="interior">Interior / Non-loadbearing</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Warnings -->
+    <div id="wallWarnings" style="display:none;background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:0.72rem;color:#856404"></div>
+
+    <div class="section-title">Openings</div>
+    <div id="openingsList"></div>
+
+    <div class="field-row" style="margin-top:8px">
+      <button class="btn btn-secondary btn-sm" onclick="addOpening('door')">+ Door</button>
+      <button class="btn btn-secondary btn-sm" onclick="addOpening('window')">+ Window</button>
+    </div>
+
+    <!-- Add opening form (hidden until + clicked) -->
+    <div id="openingForm" style="display:none;margin-top:10px;background:#f0f7ff;border-radius:10px;padding:12px">
+      <div class="field"><label>Type</label><select id="opType"><option value="door">Door</option><option value="window">Window</option></select></div>
+      <div class="field-row">
+        <div class="field"><label>Rough Width</label><input type="text" id="opWidth" value='36"' placeholder='36"'></div>
+        <div class="field"><label>Rough Height</label><input type="text" id="opHeight" value='80"' placeholder='80"'></div>
+      </div>
+      <div class="field"><label>Position from left</label><input type="text" id="opPosition" value='36"' placeholder='36"'></div>
+      <div class="field" id="opSillRow"><label>Sill Height (windows)</label><input type="text" id="opSill" value='36"' placeholder='36"'></div>
+      <div class="field-row">
+        <button class="btn btn-primary btn-sm" onclick="confirmOpening()">Add</button>
+        <button class="btn btn-secondary btn-sm" onclick="cancelOpening()">Cancel</button>
+      </div>
+    </div>
+
+    <div style="margin-top:16px">
+      <button class="btn btn-primary" onclick="generateFrame()">Generate Frame</button>
+    </div>
+  </div>
+
+  <!-- Center: Visual Wall -->
+  <div class="wall-view">
+    <canvas id="wallCanvas" class="wall-canvas"></canvas>
+  </div>
+
+  <!-- Right: Cut List -->
+  <div class="cutlist-panel">
+    <h2>Cut List</h2>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#c4956a"></div>Stud</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#8a7060"></div>Plate</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#9b6fb0"></div>Header</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7ab87a"></div>King Stud</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#6ab0c8"></div>Trimmer</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#c87a6a"></div>Cripple</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#d4a040"></div>Blocking</div>
+    </div>
+    <div class="summary-box" id="summary" style="display:none"></div>
+    <div id="cutListOutput"><div style="text-align:center;color:#86868b;padding:40px 0;font-size:0.85rem">Click "Generate Frame" to begin</div></div>
+    <div class="export-btns" id="exportBtns" style="display:none">
+      <button class="btn btn-primary btn-sm" onclick="exportToCutList()">Send to CutList App</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportPDF()">Print / PDF</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV()">CSV</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Parse dimensions (handles 12', 12'6", 144, 144", 12'-6") ──
+function parseDim(str) {
+  str = str.trim().replace(/\s+/g, '');
+  // Feet and inches: 12'6", 12'-6"
+  const ftIn = str.match(/^(\d+)['\u2019][-]?(\d+(?:\.\d+)?)["\u201d]?$/);
+  if (ftIn) return parseInt(ftIn[1]) * 12 + parseFloat(ftIn[2]);
+  // Feet only: 12'
+  const ft = str.match(/^(\d+(?:\.\d+)?)['\u2019]$/);
+  if (ft) return parseFloat(ft[1]) * 12;
+  // Inches: 144" or just 144
+  const inch = str.match(/^(\d+(?:\.\d+)?)["\u201d]?$/);
+  if (inch) return parseFloat(inch[1]);
+  // Fraction: 3 1/2
+  const frac = str.match(/^(\d+)\s+(\d+)\/(\d+)["\u201d]?$/);
+  if (frac) return parseInt(frac[1]) + parseInt(frac[2]) / parseInt(frac[3]);
+  return parseFloat(str) || 0;
+}
+
+function formatInches(inches) {
+  const ft = Math.floor(inches / 12);
+  const rem = inches % 12;
+  const whole = Math.floor(rem);
+  const frac = rem - whole;
+  let fracStr = '';
+  if (Math.abs(frac - 0.5) < 0.01) fracStr = ' 1/2';
+  else if (Math.abs(frac - 0.25) < 0.01) fracStr = ' 1/4';
+  else if (Math.abs(frac - 0.75) < 0.01) fracStr = ' 3/4';
+  else if (Math.abs(frac - 0.125) < 0.01) fracStr = ' 1/8';
+  else if (Math.abs(frac - 0.375) < 0.01) fracStr = ' 3/8';
+  else if (Math.abs(frac - 0.625) < 0.01) fracStr = ' 5/8';
+  else if (Math.abs(frac - 0.875) < 0.01) fracStr = ' 7/8';
+
+  if (ft > 0 && (whole > 0 || fracStr)) return `${ft}' ${whole}${fracStr}"`;
+  if (ft > 0) return `${ft}'`;
+  return `${whole}${fracStr}"`;
+}
+
+function formatJustInches(inches) {
+  const whole = Math.floor(inches);
+  const frac = inches - whole;
+  let fracStr = '';
+  if (Math.abs(frac - 0.5) < 0.01) fracStr = ' 1/2';
+  else if (Math.abs(frac - 0.25) < 0.01) fracStr = ' 1/4';
+  else if (Math.abs(frac - 0.75) < 0.01) fracStr = ' 3/4';
+  else if (Math.abs(frac - 0.125) < 0.01) fracStr = ' 1/8';
+  else if (Math.abs(frac - 0.375) < 0.01) fracStr = ' 3/8';
+  else if (Math.abs(frac - 0.625) < 0.01) fracStr = ' 5/8';
+  else if (Math.abs(frac - 0.875) < 0.01) fracStr = ' 7/8';
+  return `${whole}${fracStr}"`;
+}
+
+// ── Openings ──
+const openings = [];
+let editingOpening = null;
+
+function addOpening(type) {
+  document.getElementById('openingForm').style.display = 'block';
+  document.getElementById('opType').value = type;
+  document.getElementById('opSillRow').style.display = type === 'window' ? 'block' : 'none';
+  if (type === 'door') {
+    document.getElementById('opWidth').value = '36"';
+    document.getElementById('opHeight').value = '80"';
+    document.getElementById('opSill').value = '0';
+  } else {
+    document.getElementById('opWidth').value = '36"';
+    document.getElementById('opHeight').value = '48"';
+    document.getElementById('opSill').value = '36"';
+  }
+  // Auto-position: find gap
+  const wallW = parseDim(document.getElementById('wallWidth').value);
+  const usedPositions = openings.map(o => o.position);
+  let pos = 36;
+  while (usedPositions.some(p => Math.abs(p - pos) < 48)) pos += 48;
+  document.getElementById('opPosition').value = pos + '"';
+}
+
+function cancelOpening() {
+  document.getElementById('openingForm').style.display = 'none';
+}
+
+// Check for collisions and out-of-bounds
+function validateOpening(op, skipIndex) {
+  const wallW = parseDim(document.getElementById('wallWidth').value);
+  const wallH = parseDim(document.getElementById('wallHeight').value);
+  const S = 1.5;
+  const errors = [];
+
+  // Include king studs in the zone
+  const left = op.position - S;
+  const right = op.position + op.width + S;
+
+  // Past wall edges
+  if (left < 0) errors.push('Extends past left wall edge');
+  if (right > wallW) errors.push('Extends past right wall edge');
+
+  // Taller than wall
+  const P = 1.5;
+  const maxH = wallH - P * 3 - P * 2; // minus plates and header
+  if (op.height > maxH) errors.push('Taller than available wall space');
+
+  // Window sill + height exceeds wall
+  if (op.type === 'window' && op.sill + op.height > wallH - P * 3 - P * 2) {
+    errors.push('Window top exceeds wall height');
+  }
+
+  // Overlap with other openings
+  openings.forEach((other, i) => {
+    if (i === skipIndex) return;
+    const otherLeft = other.position - S;
+    const otherRight = other.position + other.width + S;
+    if (left < otherRight && right > otherLeft) {
+      errors.push(`Overlaps with ${other.type} ${i + 1}`);
+    }
+  });
+
+  return errors;
+}
+
+function confirmOpening() {
+  const type = document.getElementById('opType').value;
+  const width = parseDim(document.getElementById('opWidth').value);
+  const height = parseDim(document.getElementById('opHeight').value);
+  const position = parseDim(document.getElementById('opPosition').value);
+  const sill = type === 'window' ? parseDim(document.getElementById('opSill').value) : 0;
+
+  if (width <= 0 || height <= 0) { showToast('Enter valid dimensions'); return; }
+
+  const testOp = { type, width, height, position, sill };
+  const errors = validateOpening(testOp, -1);
+  if (errors.length) { showToast('⚠ ' + errors[0]); return; }
+
+  openings.push(testOp);
+  renderOpenings();
+  cancelOpening();
+  generateFrame();
+}
+
+function removeOpening(i) {
+  openings.splice(i, 1);
+  renderOpenings();
+  generateFrame();
+}
+
+function renderOpenings() {
+  const el = document.getElementById('openingsList');
+  el.innerHTML = openings.map((o, i) => `
+    <div class="opening-item">
+      <div class="oi-header">
+        <div class="oi-title">${o.type === 'door' ? '🚪' : '🪟'} ${o.type.charAt(0).toUpperCase() + o.type.slice(1)}</div>
+        <button class="oi-del" onclick="removeOpening(${i})">&times;</button>
+      </div>
+      <div class="oi-meta">${formatInches(o.width)} x ${formatInches(o.height)} at ${formatInches(o.position)} from left${o.type === 'window' ? ', sill at ' + formatInches(o.sill) : ''}</div>
+    </div>
+  `).join('');
+}
+
+// ── Frame Generation ──
+let frame = null;
+
+function generateFrame() {
+  const wallW = parseDim(document.getElementById('wallWidth').value);
+  const wallH = parseDim(document.getElementById('wallHeight').value);
+  const spacing = parseInt(document.getElementById('studSpacing').value);
+  const studSize = document.getElementById('studSize').value;
+  const wallType = document.getElementById('wallType').value;
+
+  const studDepth = studSize === '2x8' ? 7.25 : studSize === '2x6' ? 5.5 : 3.5;
+  const P = 1.5; // plate thickness
+  const S = 1.5; // stud thickness
+
+  // ── Tall wall compliance (NBC / Saskatoon Building Standards) ──
+  const isTallWall = wallH > 120; // > 10' considered tall (standard is 8'-10')
+  const warnings = [];
+
+  // Maximum height tables from the standard
+  const maxHeights = {
+    exterior: { // Table 1: Exterior & Loadbearing
+      '2x6': { 12: 216, 16: 168 },   // 18' @ 12"OC, 14' @ 16"OC
+      '2x8': { 12: 264, 16: 217 },   // 22' @ 12"OC, 18'-1" @ 16"OC
+    },
+    interior: { // Table 3: Non-Loadbearing
+      '2x4': { 12: 216, 16: 168 },   // 18' @ 12"OC, 14' @ 16"OC
+      '2x6': { 12: 264, 16: 217 },   // 22' @ 12"OC, 18'-1" @ 16"OC
+    }
+  };
+
+  const maxH = maxHeights[wallType]?.[studSize]?.[spacing];
+  if (isTallWall && !maxH) {
+    warnings.push(`⚠ ${studSize} studs at ${spacing}" OC not suitable for ${wallType} tall walls (>${formatInches(wallH)}). Consider upgrading stud size or reducing spacing.`);
+  } else if (isTallWall && wallH > maxH) {
+    warnings.push(`⚠ Wall height ${formatInches(wallH)} exceeds max ${formatInches(maxH)} for ${studSize} @ ${spacing}" OC (${wallType}). Reduce height or upgrade studs.`);
+  }
+
+  if (isTallWall && wallType === 'exterior' && studSize === '2x4') {
+    warnings.push('⚠ 2x4 studs not permitted for exterior/loadbearing tall walls. Use 2x6 or 2x8 minimum.');
+  }
+
+  // Blocking requirements for tall walls
+  const blockingSpacing = (wallType === 'exterior') ? 48 : 84; // 48" OC exterior, 84" OC non-loadbearing
+  const needsBlocking = isTallWall;
+
+  // Opening limits: max opening height 10', sum of openings < 75% wall width
+  const totalOpeningWidth = openings.reduce((s, o) => s + o.width, 0);
+  if (totalOpeningWidth > wallW * 0.75) {
+    warnings.push(`⚠ Total opening width (${formatInches(totalOpeningWidth)}) exceeds 75% of wall width (${formatInches(wallW * 0.75)}).`);
+  }
+  openings.forEach((op, i) => {
+    if (op.height > 120) { // 10' max opening height
+      warnings.push(`⚠ ${op.type} ${i+1} height (${formatInches(op.height)}) exceeds 10' maximum for tall walls.`);
+    }
+  });
+
+  // Show warnings
+  const warnEl = document.getElementById('wallWarnings');
+  if (warnings.length) {
+    warnEl.style.display = 'block';
+    warnEl.innerHTML = warnings.map(w => `<div style="margin-bottom:4px">${w}</div>`).join('');
+  } else {
+    warnEl.style.display = 'none';
+  }
+
+  // Layout: [top plate 1][top plate 2][studs][bottom plate]
+  // Y coordinates: 0 = top of wall, wallH = bottom of wall
+  const topPlate1_y = 0;
+  const topPlate2_y = P;
+  const studTop = P * 2;        // studs start below double top plate
+  const botPlate_y = wallH - P; // bottom plate
+  const studBot = botPlate_y;   // studs end at top of bottom plate
+  const studHeight = studBot - studTop;
+
+  frame = {
+    wallW, wallH, spacing, studSize, studDepth, S, P, studHeight, studTop, studBot, botPlate_y,
+    members: [],
+    cuts: [],
+  };
+
+  let cutNum = 1;
+
+  // ── Plates ──
+  frame.members.push({ type:'plate', x:0, y:topPlate1_y, w:wallW, h:P, label:'P1' });
+  frame.members.push({ type:'plate', x:0, y:topPlate2_y, w:wallW, h:P, label:'P2' });
+  frame.members.push({ type:'plate', x:0, y:botPlate_y,  w:wallW, h:P, label:'P3' });
+  frame.cuts.push({ num:cutNum++, type:'plate', length:wallW, qty:3, label:'Wall Plates', desc:'1 bottom + 2 top (doubled)' });
+
+  // ── Door bottom plate cuts — mark where to cut bottom plate ──
+  openings.filter(o => o.type === 'door').forEach(op => {
+    frame.members.push({ type:'opening', x:op.position, y:botPlate_y, w:op.width, h:P, label:'' });
+  });
+
+  // ── Compute occupied zones (opening zones with king studs) ──
+  const zones = openings.map(op => ({
+    left: op.position - S,      // king stud left edge
+    right: op.position + op.width + S, // king stud right edge
+    op
+  }));
+
+  // ── Common studs at regular spacing (skip opening zones) ──
+  const commonPositions = [];
+  // Always: left end stud
+  commonPositions.push(0);
+  // Studs at spacing intervals
+  for (let x = spacing; x < wallW - S; x += spacing) {
+    const inZone = zones.some(z => x + S > z.left && x < z.right);
+    if (!inZone) commonPositions.push(x);
+  }
+  // Always: right end stud
+  if (wallW - S > 0) commonPositions.push(wallW - S);
+
+  commonPositions.forEach(x => {
+    frame.members.push({ type:'stud', x, y:studTop, w:S, h:studHeight, label:`S${cutNum}` });
+  });
+  frame.cuts.push({ num:cutNum++, type:'stud', length:studHeight, qty:commonPositions.length, label:'Common Stud', desc:`${formatInches(studHeight)} @ ${spacing}" OC` });
+
+  // ── Horizontal blocking for tall walls ──
+  if (needsBlocking) {
+    const blockRows = [];
+    let blockY = studTop + blockingSpacing;
+    while (blockY < studBot - 12) {
+      blockRows.push(blockY);
+      blockY += blockingSpacing;
+    }
+
+    // Stagger blocking (offset every other row by half a bay)
+    let totalBlocks = 0;
+    const blockLen = spacing - S; // fits between studs
+    blockRows.forEach((by, ri) => {
+      // Add blocking between each pair of common studs
+      for (let si = 0; si < commonPositions.length - 1; si++) {
+        const bx = commonPositions[si] + S;
+        const stagger = (ri % 2 === 1) ? S / 2 : 0; // stagger alternate rows
+        // Check if this blocking is within the actual rough opening (not above header or below sill)
+        const midX = bx + blockLen / 2;
+        const inRoughOpening = openings.some(op => {
+          if (midX <= op.position || midX >= op.position + op.width) return false;
+          // Get the rough opening Y bounds
+          const isWin = op.type === 'window';
+          const roBot = isWin ? frame.botPlate_y - op.sill : frame.botPlate_y;
+          const headerH = S * 2;
+          const roTop = (isWin ? roBot - op.height : frame.botPlate_y - op.height) - headerH;
+          const roBottom = isWin ? roBot + P : roBot; // include sill plate for windows
+          // Block is inside if its Y is between header top and RO bottom
+          return by > roTop && by < roBottom;
+        });
+        if (!inRoughOpening) {
+          frame.members.push({ type:'blocking', x:bx, y:by, w:blockLen, h:S, label:`B${cutNum}` });
+          totalBlocks++;
+        }
+      }
+    });
+
+    if (totalBlocks > 0) {
+      frame.cuts.push({
+        num:cutNum++, type:'blocking', length:blockLen, qty:totalBlocks,
+        label:'Horizontal Blocking',
+        desc:`Staggered @ ${formatJustInches(blockingSpacing)} OC (tall wall req.) — ${blockRows.length} row(s)`
+      });
+    }
+
+    // Store for rendering
+    frame.blockRows = blockRows;
+    frame.isTallWall = true;
+  } else {
+    frame.blockRows = [];
+    frame.isTallWall = false;
+  }
+
+  // ── Process each opening ──
+  openings.forEach((op, oi) => {
+    const isWin = op.type === 'window';
+    const opLabel = `${op.type} ${oi+1}`;
+
+    // Header size: doubled lumber. Use wall stud depth for header.
+    const headerH = S * 2; // doubled flat = 3"
+    // With 1/2" plywood spacer in real life, but visually show 3"
+
+    // Key positions (Y from top of wall)
+    // For doors: opening is at bottom, header is at top of opening
+    // For windows: opening floats, header above, sill below
+
+    let roTop, roBot; // rough opening top/bottom Y coords
+    if (isWin) {
+      // Sill height is from finished floor (top of bottom plate)
+      roBot = botPlate_y - op.sill;                // bottom of rough opening
+      roTop = roBot - op.height;                     // top of rough opening
+    } else {
+      roBot = botPlate_y;                            // doors go to bottom plate
+      roTop = botPlate_y - op.height;                // top of rough opening
+    }
+
+    const headerBot = roTop;                         // header bottom = top of RO
+    const headerTop = headerBot - headerH;           // header top
+
+    // Trimmer: from bottom plate to header bottom
+    const trimmerH = botPlate_y - headerBot;
+    const trimmerTop = headerBot;
+
+    // King studs — full height, flanking the opening
+    const kingLx = op.position - S;
+    const kingRx = op.position + op.width;
+
+    frame.members.push({ type:'king', x:kingLx, y:studTop, w:S, h:studHeight, label:`K${cutNum}` });
+    frame.members.push({ type:'king', x:kingRx, y:studTop, w:S, h:studHeight, label:`K${cutNum}` });
+    frame.cuts.push({ num:cutNum++, type:'king', length:studHeight, qty:2, label:`King Stud (${opLabel})`, desc:'Full height beside opening' });
+
+    // Header — sits on trimmers, spans between king studs
+    const headerW = op.width;
+    frame.members.push({ type:'header', x:op.position, y:headerTop, w:headerW, h:headerH, label:`H${cutNum}` });
+    frame.cuts.push({ num:cutNum++, type:'header', length:headerW, qty:2, label:`Header (${opLabel})`, desc:`Doubled ${studSize}, ${formatInches(headerW)} long` });
+
+    if (isWin) {
+      // ── WINDOW TRIMMERS: split into upper and lower pieces ──
+      const sillPlateTop = roBot;
+      const sillPlateBot = roBot + P;
+
+      // Upper trimmer: header bottom to sill plate top
+      const upperTrimH = roBot - headerBot;
+      if (upperTrimH > 0) {
+        frame.members.push({ type:'trimmer', x:op.position, y:headerBot, w:S, h:upperTrimH, label:`T${cutNum}` });
+        frame.members.push({ type:'trimmer', x:op.position + op.width - S, y:headerBot, w:S, h:upperTrimH, label:`T${cutNum}` });
+        frame.cuts.push({ num:cutNum++, type:'trimmer', length:upperTrimH, qty:2, label:`Upper Trimmer (${opLabel})`, desc:'Header to sill — window sides' });
+      }
+
+      // Sill plate
+      frame.members.push({ type:'plate', x:op.position, y:sillPlateTop, w:op.width, h:P, label:`SP${cutNum}` });
+      frame.cuts.push({ num:cutNum++, type:'plate', length:op.width, qty:1, label:`Sill Plate (${opLabel})`, desc:'Window sill, rests on lower trimmers' });
+
+      // Lower trimmer: sill plate bottom to bottom plate top
+      const lowerTrimH = botPlate_y - sillPlateBot;
+      if (lowerTrimH > 0) {
+        frame.members.push({ type:'trimmer', x:op.position, y:sillPlateBot, w:S, h:lowerTrimH, label:`T${cutNum}` });
+        frame.members.push({ type:'trimmer', x:op.position + op.width - S, y:sillPlateBot, w:S, h:lowerTrimH, label:`T${cutNum}` });
+        frame.cuts.push({ num:cutNum++, type:'trimmer', length:lowerTrimH, qty:2, label:`Lower Trimmer (${opLabel})`, desc:'Sill to bottom plate' });
+      }
+    } else {
+      // ── DOOR TRIMMERS: single piece, header to bottom plate ──
+      frame.members.push({ type:'trimmer', x:op.position, y:trimmerTop, w:S, h:trimmerH, label:`T${cutNum}` });
+      frame.members.push({ type:'trimmer', x:op.position + op.width - S, y:trimmerTop, w:S, h:trimmerH, label:`T${cutNum}` });
+      frame.cuts.push({ num:cutNum++, type:'trimmer', length:trimmerH, qty:2, label:`Trimmer (${opLabel})`, desc:'Header to bottom plate' });
+
+      // Note: bottom plate runs through door for alignment, cut out after wall is stood up
+      frame.cuts.push({ num:cutNum, type:'plate', length:op.width, qty:0, label:`Bottom Plate Cut (${opLabel})`, desc:'⚠ Cut out bottom plate at door after wall is raised' });
+      cutNum++;
+    }
+
+    // Cripple studs ABOVE header (header top to double top plate bottom)
+    const cripAboveH = headerTop - studTop;
+    if (cripAboveH > 2) {
+      let cripAboveQty = 0;
+      for (let cx = op.position + S; cx < op.position + op.width - S; cx += spacing) {
+        const snapped = Math.round(cx / spacing) * spacing;
+        if (snapped > op.position + S && snapped < op.position + op.width - S) {
+          frame.members.push({ type:'cripple', x:snapped, y:studTop, w:S, h:cripAboveH, label:`C${cutNum}` });
+          cripAboveQty++;
+        }
+      }
+      if (cripAboveQty > 0) {
+        frame.cuts.push({ num:cutNum++, type:'cripple', length:cripAboveH, qty:cripAboveQty, label:`Cripple Above (${opLabel})`, desc:'Header to top plate' });
+      }
+    }
+
+    // Window: cripple studs below sill
+    if (isWin) {
+      const sillPlateBot = roBot + P;
+      const cripBelowH = botPlate_y - sillPlateBot;
+      if (cripBelowH > 2) {
+        let cripBelowQty = 0;
+        for (let cx = op.position + S; cx < op.position + op.width - S; cx += spacing) {
+          const snapped = Math.round(cx / spacing) * spacing;
+          if (snapped > op.position + S && snapped < op.position + op.width - S) {
+            frame.members.push({ type:'cripple', x:snapped, y:sillPlateBot, w:S, h:cripBelowH, label:`C${cutNum}` });
+            cripBelowQty++;
+          }
+        }
+        if (cripBelowQty > 0) {
+          frame.cuts.push({ num:cutNum++, type:'cripple', length:cripBelowH, qty:cripBelowQty, label:`Cripple Below (${opLabel})`, desc:'Sill to bottom plate' });
+        }
+      }
+    }
+  });
+
+  renderWall();
+  renderCutList();
+}
+
+// ── Visual Wall Rendering ──
+function renderWall() {
+  if (!frame) return;
+  const canvas = document.getElementById('wallCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  const W = rect.width, H = rect.height;
+
+  // Tesla-style background gradient
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#0d1117');
+  bgGrad.addColorStop(1, '#161b22');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 0.5;
+  for (let gx = 0; gx < W; gx += 30) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+  for (let gy = 0; gy < H; gy += 30) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+  // Scale to fit
+  const pad = 50;
+  const scaleX = (W - pad * 2) / frame.wallW;
+  const scaleY = (H - pad * 2) / frame.wallH;
+  const scale = Math.min(scaleX, scaleY);
+  const offX = (W - frame.wallW * scale) / 2;
+  const offY = (H - frame.wallH * scale) / 2;
+
+  function tx(x) { return offX + x * scale; }
+  function ty(y) { return offY + y * scale; }
+
+  // Store for drag handlers
+  frame._view = { scale, offX, offY, W, H };
+
+  const colors = {
+    stud: '#c4956a', plate: '#8a7060', header: '#9b6fb0',
+    king: '#7ab87a', trimmer: '#6ab0c8', cripple: '#c87a6a',
+    blocking: '#d4a040'
+  };
+
+  // Draw opening areas first (background)
+  openings.forEach((op, oi) => {
+    const isWin = op.type === 'window';
+    let roTop, roBot;
+    if (isWin) {
+      roBot = frame.botPlate_y - op.sill;
+      roTop = roBot - op.height;
+    } else {
+      roBot = frame.botPlate_y;
+      roTop = frame.botPlate_y - op.height;
+    }
+    const isDragging = dragOpening && dragOpening.index === oi;
+    const hasError = isDragging && openingErrors.length > 0;
+    ctx.fillStyle = hasError ? 'rgba(255,59,48,0.12)' : isDragging ? 'rgba(100,255,218,0.08)' : 'rgba(255,255,255,0.04)';
+    ctx.fillRect(tx(op.position), ty(roTop), op.width * scale, op.height * scale);
+    ctx.strokeStyle = hasError ? 'rgba(255,59,48,0.7)' : isDragging ? 'rgba(100,255,218,0.4)' : 'rgba(255,255,255,0.12)';
+    ctx.setLineDash(hasError ? [6, 3] : isDragging ? [] : [4, 4]);
+    ctx.lineWidth = hasError ? 2 : isDragging ? 1.5 : 1;
+    ctx.strokeRect(tx(op.position), ty(roTop), op.width * scale, op.height * scale);
+    ctx.setLineDash([]);
+    // Position dimension while dragging
+    if (isDragging) {
+      const labelColor = hasError ? 'rgba(255,59,48,0.9)' : 'rgba(100,255,218,0.8)';
+      ctx.fillStyle = labelColor;
+      ctx.font = '300 11px Inter';
+      ctx.textAlign = 'center';
+      ctx.fillText(formatInches(op.position) + ' from left', tx(op.position) + op.width * scale / 2, ty(roBot) + 14);
+      if (hasError) {
+        ctx.fillStyle = 'rgba(255,59,48,0.9)';
+        ctx.font = '600 10px Inter';
+        ctx.fillText('⚠ ' + openingErrors[0], tx(op.position) + op.width * scale / 2, ty(roTop) - 8);
+      }
+    }
+    // Label
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = '12px Inter';
+    ctx.textAlign = 'center';
+    const centerX = tx(op.position) + op.width * scale / 2;
+    const centerY = ty(roTop) + op.height * scale / 2;
+    ctx.fillText(op.type === 'door' ? 'DOOR' : 'WINDOW', centerX, centerY - 4);
+    // R.O. dimensions
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.font = '300 10px Inter';
+    ctx.fillText(`R.O. ${formatJustInches(op.width)} x ${formatJustInches(op.height)}`, centerX, centerY + 10);
+  });
+
+  // Draw members with wood-grain effect
+  frame.members.forEach(m => {
+    if (m.type === 'opening') return;
+    const x = tx(m.x), y = ty(m.y);
+    const w = Math.max(m.w * scale, 2), h = Math.max(m.h * scale, 2);
+
+    // Base fill
+    ctx.fillStyle = colors[m.type] || '#888';
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect(x, y, w, h);
+
+    // Wood grain for vertical members
+    if (['stud','king','trimmer','cripple'].includes(m.type) && h > 8) {
+      ctx.globalAlpha = 0.12;
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 0.4;
+      for (let gy = y + 3; gy < y + h - 1; gy += 2.5 + Math.random() * 2) {
+        ctx.beginPath(); ctx.moveTo(x + 0.5, gy); ctx.lineTo(x + w - 0.5, gy); ctx.stroke();
+      }
+    }
+    // Wood grain for horizontal members (plates/headers/blocking)
+    if (['plate','header','blocking'].includes(m.type) && w > 8) {
+      ctx.globalAlpha = 0.1;
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 0.4;
+      for (let gx = x + 3; gx < x + w - 1; gx += 2.5 + Math.random() * 2) {
+        ctx.beginPath(); ctx.moveTo(gx, y + 0.5); ctx.lineTo(gx, y + h - 0.5); ctx.stroke();
+      }
+    }
+
+    ctx.globalAlpha = 1;
+    // Border with slight 3D effect
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(x, y, w, h);
+    // Light edge
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+
+    // Label
+    if ((w > 10 || h > 10) && m.label) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      const fs = Math.max(6, Math.min(9, Math.min(w, h) * 0.35));
+      ctx.font = `600 ${fs}px Inter`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (h > w * 2) {
+        ctx.translate(x + w / 2, y + h / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(m.label, 0, 0);
+      } else {
+        ctx.fillText(m.label, x + w / 2, y + h / 2);
+      }
+      ctx.restore();
+    }
+  });
+
+  // ── OC Dimensions between studs ──
+  const verticals = frame.members
+    .filter(m => ['stud','king','trimmer'].includes(m.type))
+    .map(m => m.x + m.w / 2)
+    .filter((v, i, a) => a.indexOf(v) === i)
+    .sort((a, b) => a - b);
+
+  const dimY = ty(frame.botPlate_y) + 20;
+  ctx.lineWidth = 0.5;
+
+  for (let i = 0; i < verticals.length - 1; i++) {
+    const x1 = tx(verticals[i]);
+    const x2 = tx(verticals[i + 1]);
+    const dist = verticals[i + 1] - verticals[i];
+    const mid = (x1 + x2) / 2;
+
+    // Dimension line
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath();
+    ctx.moveTo(x1, dimY); ctx.lineTo(x2, dimY);
+    ctx.stroke();
+    // End ticks
+    ctx.beginPath();
+    ctx.moveTo(x1, dimY - 3); ctx.lineTo(x1, dimY + 3);
+    ctx.moveTo(x2, dimY - 3); ctx.lineTo(x2, dimY + 3);
+    ctx.stroke();
+
+    // Label — always in inches, highlight if matches target spacing
+    if (x2 - x1 > 18) {
+      const isTarget = Math.abs(dist - frame.spacing) < 1;
+      ctx.fillStyle = isTarget ? 'rgba(100,255,218,0.8)' : 'rgba(255,255,255,0.4)';
+      ctx.font = '300 11px Inter';
+      ctx.textAlign = 'center';
+      ctx.fillText(formatJustInches(dist), mid, dimY - 5);
+    }
+  }
+
+  // ── Wall dimensions (Tesla style with clean lines) ──
+  // Width (top)
+  const wDimY = offY - 20;
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(tx(0), wDimY); ctx.lineTo(tx(frame.wallW), wDimY);
+  ctx.moveTo(tx(0), wDimY - 5); ctx.lineTo(tx(0), wDimY + 5);
+  ctx.moveTo(tx(frame.wallW), wDimY - 5); ctx.lineTo(tx(frame.wallW), wDimY + 5);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.font = '300 15px Inter';
+  ctx.textAlign = 'center';
+  ctx.fillText(formatInches(frame.wallW), (tx(0) + tx(frame.wallW)) / 2, wDimY - 8);
+
+  // Height (left)
+  const hDimX = offX - 20;
+  ctx.beginPath();
+  ctx.moveTo(hDimX, ty(0)); ctx.lineTo(hDimX, ty(frame.wallH));
+  ctx.moveTo(hDimX - 5, ty(0)); ctx.lineTo(hDimX + 5, ty(0));
+  ctx.moveTo(hDimX - 5, ty(frame.wallH)); ctx.lineTo(hDimX + 5, ty(frame.wallH));
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(hDimX - 8, (ty(0) + ty(frame.wallH)) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(formatInches(frame.wallH), 0, 0);
+  ctx.restore();
+
+  // Spacing label
+  ctx.fillStyle = 'rgba(100,255,218,0.5)';
+  ctx.font = '300 10px Inter';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${frame.spacing}" OC`, tx(frame.wallW), dimY + 16);
+}
+
+// ── Cut List Rendering ──
+function renderCutList() {
+  if (!frame) return;
+
+  // Summary
+  const totalCuts = frame.cuts.reduce((s, c) => s + c.qty, 0);
+  const totalLinearFt = frame.cuts.reduce((s, c) => s + (c.length * c.qty) / 12, 0);
+  const studCount = frame.cuts.filter(c => c.type === 'stud' || c.type === 'king').reduce((s, c) => s + c.qty, 0);
+
+  document.getElementById('summary').style.display = 'block';
+  document.getElementById('summary').innerHTML = `
+    ${frame.isTallWall ? '<div class="summary-row" style="color:#856404;font-weight:600"><span class="sr-label">⚠ Tall Wall</span><span class="sr-val">Blocking required</span></div>' : ''}
+    <div class="summary-row"><span class="sr-label">Total Pieces</span><span class="sr-val">${totalCuts}</span></div>
+    <div class="summary-row"><span class="sr-label">Unique Lengths</span><span class="sr-val">${frame.cuts.length}</span></div>
+    <div class="summary-row"><span class="sr-label">Total Linear Ft</span><span class="sr-val">${totalLinearFt.toFixed(1)}'</span></div>
+    <div class="summary-row"><span class="sr-label">Full-height Studs</span><span class="sr-val">${studCount}</span></div>
+  `;
+
+  // Group by type
+  const groups = {};
+  frame.cuts.forEach(c => {
+    if (!groups[c.type]) groups[c.type] = [];
+    groups[c.type].push(c);
+  });
+
+  const typeNames = { plate: 'Plates', stud: 'Studs', king: 'King Studs', trimmer: 'Trimmers', header: 'Headers', cripple: 'Cripple Studs', blocking: 'Blocking' };
+  let html = '';
+  Object.entries(groups).forEach(([type, cuts]) => {
+    html += `<div class="cut-group"><div class="cut-group-title">${typeNames[type] || type}</div>`;
+    cuts.forEach(c => {
+      html += `<div class="cut-row">
+        <div class="cut-num ${type}">${c.num}</div>
+        <div class="cut-desc">${c.label}<br><span style="font-size:0.65rem;color:#86868b">${c.desc}</span></div>
+        <div class="cut-len">${formatInches(c.length)}</div>
+        <div style="font-size:0.68rem;color:#86868b">x${c.qty}</div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+
+  document.getElementById('cutListOutput').innerHTML = html;
+  document.getElementById('exportBtns').style.display = 'flex';
+}
+
+// ── Export ──
+function exportToCutList() {
+  if (!frame) return;
+  const cuts = [];
+  frame.cuts.forEach(c => {
+    for (let i = 0; i < c.qty; i++) {
+      cuts.push({
+        label: c.qty > 1 ? `${c.label} (${i+1}/${c.qty})` : c.label,
+        mm: c.length * 25.4,
+        angle: 0, tilt: 0,
+        orientation: 'flat',
+        material: frame.studSize,
+        matWidth: frame.studSize === '2x6' ? 5.5 : 3.5,
+        matThick: 1.5,
+        inputUnit: 'in',
+        done: false
+      });
+    }
+  });
+
+  // Save as a new project in localStorage
+  const projName = `Wall ${formatInches(frame.wallW)} x ${formatInches(frame.wallH)}`;
+  const projects = JSON.parse(localStorage.getItem('cutlist_projects') || '{}');
+  projects[projName] = cuts;
+  localStorage.setItem('cutlist_projects', JSON.stringify(projects));
+  showToast(`${cuts.length} cuts sent to CutList as "${projName}"`);
+}
+
+function exportCSV() {
+  if (!frame) return;
+  const header = 'Cut#,Type,Label,Length,Qty,Description\n';
+  const rows = frame.cuts.map(c =>
+    `${c.num},${c.type},"${c.label}",${formatInches(c.length)},${c.qty},"${c.desc}"`
+  ).join('\n');
+  const blob = new Blob([header + rows], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'wall_frame_cutlist.csv'; a.click();
+}
+
+function exportPDF() {
+  if (!frame) return;
+  const printWin = window.open('', '_blank');
+
+  // Generate SVG wall drawing
+  const svgW = 700, svgH = 400;
+  const pad = 30;
+  const scX = (svgW - pad*2) / frame.wallW;
+  const scY = (svgH - pad*2) / frame.wallH;
+  const sc = Math.min(scX, scY);
+  const oX = (svgW - frame.wallW * sc) / 2;
+  const oY = (svgH - frame.wallH * sc) / 2;
+
+  // Line colors for different types (thin outlines, no fill)
+  const svgStroke = { stud:'#555', plate:'#888', header:'#6644aa', king:'#228833', trimmer:'#2277aa', cripple:'#aa4444', blocking:'#aa8820' };
+  const svgFill = { plate:'#f0e8dd', header:'#ede0f0', blocking:'#f5ecd0' };
+
+  let svg = `<svg width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg" style="border:1px solid #ddd;border-radius:8px">`;
+  svg += `<rect width="${svgW}" height="${svgH}" fill="white"/>`;
+
+  // Members as line art
+  frame.members.forEach(m => {
+    if (m.type === 'opening') return;
+    const x = oX + m.x * sc, y = oY + m.y * sc;
+    const w = Math.max(m.w * sc, 1), h = Math.max(m.h * sc, 1);
+    const stroke = svgStroke[m.type] || '#888';
+    const fill = svgFill[m.type] || 'none';
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="0.6"/>`;
+    // Labels — larger, dark text
+    if (m.label && (w > 6 || h > 6)) {
+      const fs = Math.max(5, Math.min(9, Math.min(w, h) * 0.4));
+      const col = svgStroke[m.type] || '#555';
+      if (h > w * 2) {
+        svg += `<text x="${x+w/2}" y="${y+h/2}" font-size="${fs}" fill="${col}" font-weight="600" text-anchor="middle" dominant-baseline="middle" font-family="Inter,sans-serif" transform="rotate(-90,${x+w/2},${y+h/2})">${m.label}</text>`;
+      } else {
+        svg += `<text x="${x+w/2}" y="${y+h/2}" font-size="${fs}" fill="${col}" font-weight="600" text-anchor="middle" dominant-baseline="middle" font-family="Inter,sans-serif">${m.label}</text>`;
+      }
+    }
+  });
+
+  // Opening labels
+  openings.forEach(op => {
+    const isWin = op.type === 'window';
+    let roTop = isWin ? frame.botPlate_y - op.sill - op.height : frame.botPlate_y - op.height;
+    const x = oX + op.position * sc, y = oY + roTop * sc;
+    const w = op.width * sc, h = op.height * sc;
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#bbb" stroke-width="0.5" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${x+w/2}" y="${y+h/2-2}" font-size="8" fill="#999" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">${op.type.toUpperCase()}</text>`;
+    svg += `<text x="${x+w/2}" y="${y+h/2+8}" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">R.O. ${formatJustInches(op.width)} x ${formatJustInches(op.height)}</text>`;
+  });
+
+  // Wall dimensions
+  svg += `<text x="${svgW/2}" y="${oY-8}" font-size="11" fill="#666" text-anchor="middle" font-family="Inter,sans-serif" font-weight="300">${formatInches(frame.wallW)}</text>`;
+  svg += `<text x="${oX-10}" y="${svgH/2}" font-size="11" fill="#666" text-anchor="middle" font-family="Inter,sans-serif" font-weight="300" transform="rotate(-90,${oX-10},${svgH/2})">${formatInches(frame.wallH)}</text>`;
+
+  // OC measurements between studs
+  const pdfVerticals = frame.members
+    .filter(m => ['stud','king','trimmer'].includes(m.type))
+    .map(m => m.x + m.w / 2)
+    .filter((v, i, a) => a.indexOf(v) === i)
+    .sort((a, b) => a - b);
+  const pdfDimY = oY + frame.wallH * sc + 14;
+  for (let i = 0; i < pdfVerticals.length - 1; i++) {
+    const x1 = oX + pdfVerticals[i] * sc;
+    const x2 = oX + pdfVerticals[i + 1] * sc;
+    const dist = pdfVerticals[i + 1] - pdfVerticals[i];
+    const mid = (x1 + x2) / 2;
+    if (x2 - x1 > 12) {
+      const isTarget = Math.abs(dist - frame.spacing) < 1;
+      svg += `<line x1="${x1}" y1="${pdfDimY}" x2="${x2}" y2="${pdfDimY}" stroke="#ccc" stroke-width="0.5"/>`;
+      svg += `<line x1="${x1}" y1="${pdfDimY-2}" x2="${x1}" y2="${pdfDimY+2}" stroke="#ccc" stroke-width="0.5"/>`;
+      svg += `<line x1="${x2}" y1="${pdfDimY-2}" x2="${x2}" y2="${pdfDimY+2}" stroke="#ccc" stroke-width="0.5"/>`;
+      svg += `<text x="${mid}" y="${pdfDimY-3}" font-size="7" fill="${isTarget ? '#0071e3' : '#999'}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="300">${formatJustInches(dist)}</text>`;
+    }
+  }
+  svg += `<text x="${oX + frame.wallW * sc}" y="${pdfDimY+10}" font-size="7" fill="#0071e3" text-anchor="end" font-family="Inter,sans-serif">${frame.spacing}" OC</text>`;
+
+  // R.O. dimensions on openings
+  openings.forEach(op => {
+    const isWin = op.type === 'window';
+    let roTop = isWin ? frame.botPlate_y - op.sill - op.height : frame.botPlate_y - op.height;
+    const cx = oX + (op.position + op.width / 2) * sc;
+    const cy = oY + (roTop + op.height / 2) * sc;
+    svg += `<text x="${cx}" y="${cy+4}" font-size="7" fill="#999" text-anchor="middle" font-family="Inter,sans-serif">R.O. ${formatJustInches(op.width)} x ${formatJustInches(op.height)}</text>`;
+  });
+
+  svg += '</svg>';
+
+  let html = `<html><head><title>Wall Frame Cut List</title>
+    <style>
+    @page { margin: 0.5in; }
+    body{font-family:Inter,system-ui,sans-serif;padding:0;color:#1d1d1f;font-size:12px}
+    h1{font-size:18px;margin-bottom:2px} .sub{color:#86868b;font-size:11px;margin-bottom:12px}
+    .drawing{margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+    th{text-align:left;border-bottom:2px solid #1d1d1f;padding:4px 6px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#86868b}
+    td{padding:4px 6px;border-bottom:1px solid #eee}
+    .num{display:inline-block;width:20px;height:20px;border-radius:50%;text-align:center;line-height:18px;font-size:9px;font-weight:700;border:1.5px solid}
+    .stud{color:#555;border-color:#555} .plate{color:#888;border-color:#888;background:#f0e8dd} .header{color:#6644aa;border-color:#6644aa;background:#ede0f0}
+    .king{color:#228833;border-color:#228833} .trimmer{color:#2277aa;border-color:#2277aa} .cripple{color:#aa4444;border-color:#aa4444}
+    .blocking{color:#aa8820;border-color:#aa8820;background:#f5ecd0}
+    .legend{display:flex;gap:12px;margin:8px 0;flex-wrap:wrap}
+    .legend span{display:flex;align-items:center;gap:3px;font-size:9px;color:#666}
+    .legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+    .summary{display:flex;gap:16px;margin:8px 0;font-size:11px}
+    .summary div{background:#f5f5f7;padding:6px 10px;border-radius:6px}
+    .summary strong{display:block;font-size:14px}
+    </style></head><body>`;
+  html += `<h1>Wall Frame: ${formatInches(frame.wallW)} x ${formatInches(frame.wallH)}</h1>`;
+  html += `<div class="sub">${frame.studSize} studs @ ${frame.spacing}" OC | ${openings.length} opening(s) | Generated ${new Date().toLocaleDateString()}</div>`;
+
+  // Legend
+  html += `<div class="legend" style="margin:10px 0;padding:8px 12px;background:#f5f5f7;border-radius:8px;display:flex;gap:16px;flex-wrap:wrap;font-size:10px">`;
+  html += `<span style="font-weight:600;color:#555;margin-right:4px">LEGEND:</span>`;
+  html += `<span><i style="background:none;border:1.5px solid #555;width:8px;height:8px"></i> S = Common Stud</span>`;
+  html += `<span><i style="background:#f0e8dd;border:1.5px solid #888;width:8px;height:8px"></i> P = Plate</span>`;
+  html += `<span><i style="background:#ede0f0;border:1.5px solid #6644aa;width:8px;height:8px"></i> H = Header</span>`;
+  html += `<span><i style="background:none;border:1.5px solid #228833;width:8px;height:8px"></i> K = King Stud</span>`;
+  html += `<span><i style="background:none;border:1.5px solid #2277aa;width:8px;height:8px"></i> T = Trimmer</span>`;
+  html += `<span><i style="background:none;border:1.5px solid #aa4444;width:8px;height:8px"></i> C = Cripple</span>`;
+  html += `<span><i style="background:#f5ecd0;border:1.5px solid #aa8820;width:8px;height:8px"></i> B = Blocking</span>`;
+  html += `</div>`;
+
+  // Drawing
+  html += `<div class="drawing">${svg}</div>`;
+
+  // Summary
+  const totalCuts = frame.cuts.reduce((s,c) => s+c.qty, 0);
+  const totalFt = frame.cuts.reduce((s,c) => s+(c.length*c.qty)/12, 0);
+  html += `<div class="summary">`;
+  html += `<div>Total Pieces<strong>${totalCuts}</strong></div>`;
+  html += `<div>Unique Lengths<strong>${frame.cuts.length}</strong></div>`;
+  html += `<div>Linear Feet<strong>${totalFt.toFixed(1)}'</strong></div>`;
+  html += `</div>`;
+
+  // Cut list table
+  html += `<table><tr><th>#</th><th>Type</th><th>Label</th><th>Length</th><th>Qty</th><th>Notes</th></tr>`;
+  frame.cuts.forEach(c => {
+    html += `<tr><td><span class="num ${c.type}">${c.num}</span></td><td style="text-transform:capitalize">${c.type}</td><td>${c.label}</td><td><strong>${formatInches(c.length)}</strong></td><td>${c.qty}</td><td>${c.desc}</td></tr>`;
+  });
+  html += '</table></body></html>';
+
+  printWin.document.write(html);
+  printWin.document.close();
+  printWin.focus();
+  setTimeout(() => printWin.print(), 500);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Drag openings on canvas ──
+let dragOpening = null;  // { index, startX, startPos }
+let openingErrors = [];  // current validation errors to display
+const wallCanvas = document.getElementById('wallCanvas');
+
+function canvasToWallX(clientX) {
+  if (!frame || !frame._view) return 0;
+  const rect = wallCanvas.getBoundingClientRect();
+  const canvasX = clientX - rect.left;
+  return (canvasX - frame._view.offX) / frame._view.scale;
+}
+
+function hitTestOpening(clientX, clientY) {
+  if (!frame || !frame._view) return -1;
+  const rect = wallCanvas.getBoundingClientRect();
+  const cx = clientX - rect.left;
+  const cy = clientY - rect.top;
+  const v = frame._view;
+
+  for (let i = openings.length - 1; i >= 0; i--) {
+    const op = openings[i];
+    const isWin = op.type === 'window';
+    let roTop, roBot;
+    if (isWin) {
+      roBot = frame.botPlate_y - op.sill;
+      roTop = roBot - op.height;
+    } else {
+      roBot = frame.botPlate_y;
+      roTop = frame.botPlate_y - op.height;
+    }
+    const x1 = v.offX + op.position * v.scale;
+    const x2 = x1 + op.width * v.scale;
+    const y1 = v.offY + roTop * v.scale;
+    const y2 = v.offY + roBot * v.scale;
+
+    // Expand hit area slightly for easier clicking
+    const margin = 8;
+    if (cx >= x1 - margin && cx <= x2 + margin && cy >= y1 - margin && cy <= y2 + margin) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+wallCanvas.addEventListener('dblclick', (e) => {
+  const idx = hitTestOpening(e.clientX, e.clientY);
+  if (idx >= 0) {
+    editOpeningInline(idx);
+    e.preventDefault();
+  }
+});
+
+function editOpeningInline(idx) {
+  const op = openings[idx];
+  const rect = wallCanvas.getBoundingClientRect();
+  const v = frame._view;
+  const isWin = op.type === 'window';
+  let roTop = isWin ? frame.botPlate_y - op.sill - op.height : frame.botPlate_y - op.height;
+  const cx = v.offX + (op.position + op.width / 2) * v.scale + rect.left;
+  const cy = v.offY + (roTop + op.height / 2) * v.scale + rect.top;
+
+  // Create floating edit popup
+  const popup = document.createElement('div');
+  popup.className = 'edit-opening-popup';
+  popup.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;transform:translate(-50%,-50%);background:white;border-radius:12px;padding:14px;z-index:100;box-shadow:0 8px 30px rgba(0,0,0,0.3);min-width:200px;font-family:Inter,sans-serif;font-size:0.8rem`;
+  popup.innerHTML = `
+    <div style="font-weight:700;margin-bottom:8px">${op.type === 'door' ? '🚪 Door' : '🪟 Window'} ${idx + 1}</div>
+    <div style="display:flex;gap:6px;margin-bottom:6px">
+      <div style="flex:1"><label style="font-size:0.6rem;color:#86868b;display:block">Width</label><input id="_ew" type="text" value='${formatJustInches(op.width)}' style="width:100%;padding:4px 6px;border:1.5px solid #e8e8ed;border-radius:6px;font-size:0.85rem;font-family:inherit"></div>
+      <div style="flex:1"><label style="font-size:0.6rem;color:#86868b;display:block">Height</label><input id="_eh" type="text" value='${formatJustInches(op.height)}' style="width:100%;padding:4px 6px;border:1.5px solid #e8e8ed;border-radius:6px;font-size:0.85rem;font-family:inherit"></div>
+    </div>
+    ${isWin ? `<div style="margin-bottom:6px"><label style="font-size:0.6rem;color:#86868b;display:block">Sill Height</label><input id="_es" type="text" value='${formatJustInches(op.sill)}' style="width:100%;padding:4px 6px;border:1.5px solid #e8e8ed;border-radius:6px;font-size:0.85rem;font-family:inherit"></div>` : ''}
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <button onclick="applyEditOpening(${idx})" style="flex:1;padding:6px;background:#0071e3;color:white;border:none;border-radius:6px;font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit">Apply</button>
+      <button onclick="closeEditPopup()" style="flex:1;padding:6px;background:#e8e8ed;border:none;border-radius:6px;font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(popup);
+  popup.querySelector('#_ew').focus();
+  popup.querySelector('#_ew').select();
+}
+
+function closeEditPopup() {
+  document.querySelectorAll('.edit-opening-popup').forEach(el => el.remove());
+}
+
+function applyEditOpening(idx) {
+  const w = parseDim(document.getElementById('_ew').value);
+  const h = parseDim(document.getElementById('_eh').value);
+  const sEl = document.getElementById('_es');
+  const s = sEl ? parseDim(sEl.value) : openings[idx].sill;
+
+  if (w <= 0 || h <= 0) { showToast('⚠ Enter valid dimensions'); return; }
+
+  // Test with new values before applying
+  const backup = { width: openings[idx].width, height: openings[idx].height, sill: openings[idx].sill };
+  openings[idx].width = w;
+  openings[idx].height = h;
+  openings[idx].sill = s;
+
+  const errors = validateOpening(openings[idx], idx);
+  if (errors.length) {
+    // Revert
+    openings[idx].width = backup.width;
+    openings[idx].height = backup.height;
+    openings[idx].sill = backup.sill;
+    showToast('⚠ ' + errors[0]);
+    return;
+  }
+
+  closeEditPopup();
+  renderOpenings();
+  generateFrame();
+}
+
+wallCanvas.addEventListener('pointerdown', (e) => {
+  const idx = hitTestOpening(e.clientX, e.clientY);
+  if (idx >= 0) {
+    dragOpening = {
+      index: idx,
+      startMouseX: e.clientX,
+      startPos: openings[idx].position,
+    };
+    wallCanvas.style.cursor = 'grabbing';
+    e.preventDefault();
+  }
+});
+
+wallCanvas.addEventListener('pointermove', (e) => {
+  if (dragOpening) {
+    const dx = e.clientX - dragOpening.startMouseX;
+    const wallDx = dx / frame._view.scale;
+    const op = openings[dragOpening.index];
+    let newPos = dragOpening.startPos + wallDx;
+    newPos = Math.max(frame.S * 2, Math.min(frame.wallW - op.width - frame.S * 2, newPos));
+    op.position = Math.round(newPos * 2) / 2;
+    openingErrors = validateOpening(op, dragOpening.index);
+    generateFrame();
+    document.getElementById('opPosition').value = formatInches(op.position);
+  } else {
+    // Hover cursor
+    const idx = hitTestOpening(e.clientX, e.clientY);
+    wallCanvas.style.cursor = idx >= 0 ? 'grab' : 'default';
+  }
+});
+
+wallCanvas.addEventListener('pointerup', () => {
+  if (dragOpening) {
+    if (openingErrors.length) {
+      // Snap back to original position
+      openings[dragOpening.index].position = dragOpening.startPos;
+      showToast('⚠ ' + openingErrors[0]);
+      generateFrame();
+    }
+    openingErrors = [];
+    dragOpening = null;
+    wallCanvas.style.cursor = 'default';
+    renderOpenings();
+  }
+});
+
+wallCanvas.addEventListener('pointerleave', () => {
+  if (dragOpening) {
+    dragOpening = null;
+    wallCanvas.style.cursor = 'default';
+  }
+});
+
+// ── Init ──
+window.applyEditOpening = applyEditOpening;
+window.closeEditPopup = closeEditPopup;
+window.addEventListener('resize', () => { if (frame) renderWall(); });
+
+// ── Sync with 3D Builder ──
+const urlParams = new URLSearchParams(window.location.search);
+const fromBuilder = urlParams.has('fromBuilder');
+const builderWallIdx = parseInt(urlParams.get('wallIdx') || '-1');
+let framerChannel = null;
+
+if (fromBuilder) {
+  framerChannel = new BroadcastChannel('cutlist_sync');
+}
+
+function syncToBuilder() {
+  if (!framerChannel || builderWallIdx < 0) return;
+  const wallW = parseDim(document.getElementById('wallWidth').value);
+  const wallH = parseDim(document.getElementById('wallHeight').value);
+  framerChannel.postMessage({
+    type: 'wall_updated',
+    wallIdx: builderWallIdx,
+    width: wallW,
+    height: wallH,
+    openings: openings.slice()
+  });
+}
+
+// Load from URL params (from 3D builder)
+if (urlParams.has('width')) {
+  document.getElementById('wallWidth').value = urlParams.get('width') + '"';
+  document.getElementById('wallHeight').value = urlParams.get('height') + '"';
+  if (urlParams.has('openings')) {
+    try {
+      JSON.parse(urlParams.get('openings')).forEach(op => openings.push(op));
+      renderOpenings();
+    } catch(e) {}
+  }
+  document.title = 'Framer: ' + (urlParams.get('name') || 'Wall');
+}
+
+// Add "Return to Builder" banner if opened from builder
+if (fromBuilder) {
+  const banner = document.createElement('div');
+  banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#0071e3;color:white;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;z-index:200;font-size:0.82rem;font-family:Inter,sans-serif';
+  banner.innerHTML = `
+    <span>Editing: <strong>${urlParams.get('name') || 'Wall'}</strong> — changes sync to 3D Builder</span>
+    <div>
+      <button onclick="syncToBuilder();showToast('Synced to Builder')" style="background:rgba(255,255,255,0.2);border:none;color:white;padding:5px 12px;border-radius:6px;font-size:0.78rem;font-weight:600;cursor:pointer;margin-right:6px;font-family:inherit">Sync Now</button>
+      <button onclick="syncToBuilder();window.close()" style="background:white;border:none;color:#0071e3;padding:5px 12px;border-radius:6px;font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit">Save & Return</button>
+    </div>`;
+  document.body.prepend(banner);
+  // Add top padding to account for banner
+  document.querySelector('.app').style.marginTop = '40px';
+  document.querySelector('.app').style.height = 'calc(100vh - 40px)';
+}
+
+// Auto-sync on changes
+const origGenerateFrame = generateFrame;
+generateFrame = function() {
+  origGenerateFrame();
+  if (fromBuilder) syncToBuilder();
+};
+
+generateFrame();
+</script>
+</body>
+</html>

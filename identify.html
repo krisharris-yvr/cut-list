@@ -252,6 +252,10 @@
       <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="refFenceInfo">Front face of the fence (where wood rests against)</div>
       <button class="pivot-btn" onclick="setRefPoint('tableTop')">Set Table Surface Point</button>
       <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="refTableInfo">Top of the table where wood sits</div>
+      <button class="pivot-btn" onclick="setRefPoint('miterLabel')" style="margin-top:6px">Set Miter Angle Label Position</button>
+      <div style="font-size:0.55rem;color:#8892b0;margin-bottom:4px" id="refMiterLabelInfo">Where the miter angle readout appears on the saw</div>
+      <button class="pivot-btn" onclick="setRefPoint('tiltLabel')">Set Tilt Angle Label Position</button>
+      <div style="font-size:0.55rem;color:#8892b0" id="refTiltLabelInfo">Where the tilt/bevel readout appears on the saw</div>
     </div>
 
     <h2>Laser Line Setup</h2>
@@ -429,7 +433,7 @@ new GLTFLoader().load('miter_saw_step.glb', async (gltf) => {
   });
   // Restore ref point markers
   const refColors2 = { bladeContact: 0xff3b30, fenceface: 0x0071e3, tableTop: 0x34c759 };
-  const refInfoIds2 = { bladeContact: 'refBladeInfo', fenceface: 'refFenceInfo', tableTop: 'refTableInfo' };
+  const refInfoIds2 = { bladeContact: 'refBladeInfo', fenceface: 'refFenceInfo', tableTop: 'refTableInfo', miterLabel: 'refMiterLabelInfo', tiltLabel: 'refTiltLabelInfo' };
   Object.entries(refPoints).forEach(([name, p]) => {
     const worldP = p.clone();
     gltfScene.localToWorld(worldP);
@@ -544,7 +548,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const marker = pivotMarkers['ref_' + refPointTarget];
     if (marker) marker.traverse(c => { if (c.material) c.material.color.set(colors[refPointTarget] || 0xffffff); });
 
-    const infoEl = document.getElementById({bladeContact:'refBladeInfo', fenceface:'refFenceInfo', tableTop:'refTableInfo'}[refPointTarget]);
+    const infoEl = document.getElementById({bladeContact:'refBladeInfo', fenceface:'refFenceInfo', tableTop:'refTableInfo', miterLabel:'refMiterLabelInfo', tiltLabel:'refTiltLabelInfo'}[refPointTarget]);
     if (infoEl) infoEl.textContent = `Set: (${point.x.toFixed(1)}, ${point.y.toFixed(1)}, ${point.z.toFixed(1)})`;
 
     autoSave();

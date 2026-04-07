@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d1117; --surface:#161b22; --card:#1a1a2e; --text:#e8e8ed; --dim:#8892b0; --accent:#64ffda; --warn:#ff9f0a; --danger:#ff3b30; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+  .app { display:grid; grid-template-columns:300px 1fr; height:100vh; }
+
+  .panel { background:var(--surface); border-right:1px solid rgba(255,255,255,0.06); overflow-y:auto; padding:16px; }
+  .panel h1 { font-size:1.2rem; font-weight:700; margin-bottom:4px; }
+  .panel .sub { font-size:0.72rem; color:var(--dim); margin-bottom:14px; }
+  .sec { font-size:0.6rem; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--dim); margin:14px 0 6px; }
+
+  .field { margin-bottom:6px; }
+  .field label { display:block; font-size:0.58rem; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin-bottom:2px; }
+  .field input,.field select { width:100%; border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:6px 8px; font-size:0.82rem; font-family:inherit; color:var(--text); background:var(--bg); outline:none; }
+  .field input:focus,.field select:focus { border-color:var(--accent); }
+  .fr { display:flex; gap:6px; } .fr .field { flex:1; }
+
+  .btn { padding:7px 12px; border:none; border-radius:6px; font-size:0.78rem; font-weight:600; cursor:pointer; font-family:inherit; width:100%; transition:all 0.12s; margin-top:4px; }
+  .btn-p { background:var(--accent); color:var(--bg); } .btn-s { background:rgba(255,255,255,0.08); color:var(--text); }
+  .btn-d { background:var(--danger); color:white; } .btn-sm { width:auto; padding:5px 10px; font-size:0.7rem; }
+
+  .wall-item { background:var(--card); border-radius:8px; padding:8px 10px; margin-bottom:4px; cursor:pointer; border:1.5px solid transparent; }
+  .wall-item:hover { border-color:rgba(255,255,255,0.08); }
+  .wall-item.sel { border-color:var(--accent); }
+  .wi-name { font-size:0.82rem; font-weight:600; }
+  .wi-meta { font-size:0.65rem; color:var(--dim); margin-top:1px; }
+  .wi-acts { display:flex; gap:4px; margin-top:4px; }
+  .wi-btn { padding:3px 8px; border:1px solid rgba(255,255,255,0.1); background:none; color:var(--dim); border-radius:4px; font-size:0.62rem; cursor:pointer; font-family:inherit; }
+  .wi-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .wi-btn.del:hover { border-color:var(--danger); color:var(--danger); }
+
+  .view { position:relative; } .view canvas { width:100%; height:100%; display:block; }
+  .toolbar { position:absolute; top:12px; left:12px; display:flex; gap:4px; z-index:5; }
+  .tb { padding:6px 12px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.5); backdrop-filter:blur(8px); border-radius:8px; color:var(--dim); font-size:0.7rem; font-weight:600; cursor:pointer; font-family:inherit; }
+  .tb.active { border-color:var(--accent); color:var(--accent); }
+  .hint { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.6); color:var(--dim); padding:4px 14px; border-radius:20px; font-size:0.65rem; pointer-events:none; }
+  .snap-ind { position:absolute; top:12px; right:12px; background:rgba(100,255,218,0.15); color:var(--accent); padding:4px 10px; border-radius:6px; font-size:0.6rem; font-weight:600; display:none; z-index:5; }
+  .toast { position:fixed; bottom:20px; right:20px; background:var(--card); color:var(--text); padding:10px 20px; border-radius:10px; font-size:0.82rem; border-left:4px solid var(--accent); transform:translateY(100px); opacity:0; transition:all 0.3s; z-index:100; }
+  .toast.show { transform:translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h1>Room Builder</h1>
+    <div class="sub">Drag walls to build structures</div>
+
+    <div class="sec">Settings</div>
+    <div class="fr">
+      <div class="field"><label>Material</label>
+        <select id="bldMaterial">
+          <option value="2x4" selected>2x4 (3.5" depth)</option>
+          <option value="2x6">2x6 (5.5" depth)</option>
+          <option value="2x8">2x8 (7.25" depth)</option>
+        </select>
+      </div>
+      <div class="field"><label>Dimensions</label>
+        <select id="bldDimMode">
+          <option value="exterior" selected>Exterior</option>
+          <option value="interior">Interior</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec">Add Wall</div>
+    <div class="fr">
+      <div class="field"><label>Length</label><input id="awLen" value="12'" type="text"></div>
+      <div class="field"><label>Height</label><input id="awH" value="8'" type="text"></div>
+    </div>
+    <button class="btn btn-p" onclick="addWallAtCenter()">Add Wall</button>
+
+    <div class="sec">Quick Structures</div>
+    <div class="fr">
+      <button class="btn btn-s btn-sm" onclick="makeRect()">Rectangle</button>
+      <button class="btn btn-s btn-sm" onclick="makeLShape()">L-Shape</button>
+    </div>
+
+    <div class="sec">Walls <span id="wallCount"></span></div>
+    <div id="wallList"></div>
+
+    <div class="sec" style="margin-top:12px">Selected Wall</div>
+    <div id="selPanel" style="display:none">
+      <div class="fr">
+        <button class="btn btn-s btn-sm" onclick="rotateSelected(90)">Rotate 90° →</button>
+        <button class="btn btn-s btn-sm" onclick="rotateSelected(-90)">← 90°</button>
+      </div>
+      <button class="btn btn-s btn-sm" style="margin-top:4px" onclick="addOpeningToWall('door')">+ Door</button>
+      <button class="btn btn-s btn-sm" style="margin-top:4px" onclick="addOpeningToWall('window')">+ Window</button>
+      <button class="btn btn-s btn-sm" style="margin-top:4px" onclick="editInFramer()">Edit in Framer</button>
+      <button class="btn btn-d btn-sm" style="margin-top:4px" onclick="deleteSelected()">Delete Wall</button>
+    </div>
+
+    <div style="margin-top:16px">
+      <button class="btn btn-s" onclick="exportAllCuts()">Export All Cuts</button>
+    </div>
+  </div>
+
+  <div class="view" id="viewArea">
+    <canvas id="c"></canvas>
+    <div class="toolbar">
+      <button class="tb active" id="tb3d" onclick="setView('3d')">3D</button>
+      <button class="tb" id="tbPlan" onclick="setView('plan')">Floor Plan</button>
+      <button class="tb" onclick="toggleSnap()">Snap: <span id="snapLabel">ON</span></button>
+    </div>
+    <div class="snap-ind" id="snapInd">Snapped!</div>
+    <div class="hint" id="hint">Click wall to select • Drag to move • Scroll to zoom</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1117);
+
+// Cameras
+const cam3d = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+cam3d.position.set(15, 12, 15);
+const camPlan = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 100);
+camPlan.position.set(0, 50, 0);
+camPlan.lookAt(0, 0, 0);
+let camera = cam3d;
+
+const controls = new OrbitControls(cam3d, canvas);
+controls.enableDamping = true;
+controls.target.set(0, 4, 0);
+
+let planControls = null;
+
+// Lighting
+const keyLight = new THREE.DirectionalLight(0xffffff, 2);
+keyLight.position.set(5, 10, 5); keyLight.castShadow = true;
+scene.add(keyLight);
+scene.add(new THREE.DirectionalLight(0xddeeff, 1).translateX(-5).translateY(8).translateZ(-3));
+scene.add(new THREE.AmbientLight(0x445566, 0.5));
+
+// Ground
+scene.add(new THREE.GridHelper(40, 40, 0x333344, 0x222233));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01; ground.receiveShadow = true;
+scene.add(ground);
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height);
+  cam3d.aspect = r.width / r.height;
+  cam3d.updateProjectionMatrix();
+  const aspect = r.width / r.height;
+  const size = 20;
+  camPlan.left = -size * aspect; camPlan.right = size * aspect;
+  camPlan.top = size; camPlan.bottom = -size;
+  camPlan.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Data ──
+const walls = [];
+let selectedIdx = -1;
+let snapEnabled = true;
+let viewMode = '3d';
+const SNAP_DIST = 0.3; // feet — snap within 3.6"
+
+// Materials
+// Wall color palette — each wall gets a slightly different wood tone
+const wallPalette = [
+  { stud: 0xc4956a, plate: 0x8a7060 },
+  { stud: 0xb8906e, plate: 0x7d6858 },
+  { stud: 0xd0a070, plate: 0x957a68 },
+  { stud: 0xba8a5e, plate: 0x886e55 },
+  { stud: 0xc89e78, plate: 0x8f7562 },
+  { stud: 0xb09068, plate: 0x806858 },
+  { stud: 0xc8a478, plate: 0x907e6a },
+  { stud: 0xbe9060, plate: 0x856a52 },
+];
+const topPlate2Color = 0x9a806e; // second top plate slightly different to show the double
+const sheathMat = new THREE.MeshStandardMaterial({ color: 0xd4b896, roughness: 0.8, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+const selGlow = new THREE.Color(0x224444);
+
+function parseDim(str) {
+  str = String(str).trim().replace(/\s+/g, '');
+  const ftIn = str.match(/^(\d+)['\u2019][-]?(\d+(?:\.\d+)?)["\u201d]?$/);
+  if (ftIn) return parseInt(ftIn[1]) * 12 + parseFloat(ftIn[2]);
+  const ft = str.match(/^(\d+(?:\.\d+)?)['\u2019]$/);
+  if (ft) return parseFloat(ft[1]) * 12;
+  const inch = str.match(/^(\d+(?:\.\d+)?)["\u201d]?$/);
+  if (inch) return parseFloat(inch[1]);
+  return parseFloat(str) || 0;
+}
+
+function fmtIn(i) { const f=Math.floor(i/12),r=Math.round(i%12); return f>0&&r>0?`${f}'${r}"`:f>0?`${f}'`:`${r}"`; }
+
+// ── Build wall 3D ──
+const headerMat = new THREE.MeshStandardMaterial({ color: 0x9b6fb0, roughness: 0.6 });
+const kingMat = new THREE.MeshStandardMaterial({ color: 0x7ab87a, roughness: 0.7 });
+const trimmerMat = new THREE.MeshStandardMaterial({ color: 0x6ab0c8, roughness: 0.7 });
+const openingMat = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.08, side: THREE.DoubleSide });
+
+function getWallDepthInches(material) {
+  return material === '2x8' ? 7.25 : material === '2x6' ? 5.5 : 3.5;
+}
+
+function buildWall3D(wall, wallIndex) {
+  const group = new THREE.Group();
+  const S = 1.5/12, P = 1.5/12;
+  const depthIn = getWallDepthInches(wall.material || '2x4');
+  const W = wall.length/12, H = wall.height/12, D = depthIn/12;
+  const spacing = 16/12;
+  const studH = H - 3*P;
+  const ops = wall.openings || [];
+  const gap = 0.004; // small visual gap between plates
+
+  // Colors for this wall
+  const ci = (wallIndex || 0) % wallPalette.length;
+  const wallStudMat = new THREE.MeshStandardMaterial({ color: wallPalette[ci].stud, roughness: 0.7 });
+  const wallPlateMat = new THREE.MeshStandardMaterial({ color: wallPalette[ci].plate, roughness: 0.7 });
+  const wallPlate2Mat = new THREE.MeshStandardMaterial({ color: topPlate2Color, roughness: 0.65 });
+
+  // Opening zones (in feet) for stud exclusion
+  const zones = ops.map(op => ({
+    left: (op.position - 1.5) / 12,
+    right: (op.position + op.width + 1.5) / 12,
+    op
+  }));
+
+  function inOpeningZone(x) {
+    return zones.some(z => x + S > z.left && x < z.right);
+  }
+
+  // ── Bottom plate ──
+  const bp = new THREE.Mesh(new THREE.BoxGeometry(W, P, D), wallPlateMat.clone());
+  bp.position.set(W/2, P/2, D/2); bp.castShadow = true; group.add(bp);
+
+  // ── Top plate 1 (matches wall length) ──
+  const tp1 = new THREE.Mesh(new THREE.BoxGeometry(W, P, D), wallPlateMat.clone());
+  tp1.position.set(W/2, H - P*2 + P/2, D/2); tp1.castShadow = true; group.add(tp1);
+
+  // ── Top plate 2 (overlaps at intersections — extends past ends by wall depth) ──
+  const overlapExt = D; // extend past each end by wall depth for corner overlap
+  const tp2W = W + overlapExt * 2;
+  const tp2 = new THREE.Mesh(new THREE.BoxGeometry(tp2W, P, D), wallPlate2Mat.clone());
+  tp2.position.set(W/2, H - P/2 + gap, D/2); tp2.castShadow = true; group.add(tp2);
+
+  // ── Collect king stud positions first (needed for common stud logic) ──
+  const kingPositions = []; // { left, right } X positions of king studs in feet
+  ops.forEach(op => {
+    const opX = op.position / 12;
+    const opW = op.width / 12;
+    kingPositions.push({ left: opX - S, right: opX + opW });
+  });
+
+  // ── Common studs: skip inside opening zones, sister kings if on-spacing ──
+  const sGeo = new THREE.BoxGeometry(S, studH, D);
+  const studPositions = [0]; // always start stud
+  for (let x = spacing; x < W - S; x += spacing) {
+    if (inOpeningZone(x)) {
+      // Check if a king stud is close to this spacing position — if so, skip
+      // (king replaces the common stud). If the gap to the nearest king is > spacing,
+      // add a sistered stud next to the king.
+      const nearKing = kingPositions.find(k =>
+        Math.abs(k.left - x) < spacing || Math.abs(k.right - x) < spacing
+      );
+      if (nearKing) {
+        // Check if we'd leave a gap > spacing on the left side of king
+        const lastStudX = studPositions.length > 0 ? studPositions[studPositions.length - 1] : 0;
+        if (nearKing.left - lastStudX > spacing + S * 2) {
+          // Add a sister stud right next to the king (outside the opening)
+          studPositions.push(nearKing.left - S);
+        }
+      }
+    } else {
+      studPositions.push(x);
+    }
+  }
+  studPositions.push(W - S); // always end stud
+
+  // Deduplicate and sort
+  const uniqueStuds = [...new Set(studPositions.map(x => Math.round(x * 100) / 100))].sort((a, b) => a - b);
+  uniqueStuds.forEach(x => {
+    if (x >= 0 && x <= W - S) {
+      const s = new THREE.Mesh(sGeo, wallStudMat.clone());
+      s.position.set(x + S/2, P + studH/2, D/2); s.castShadow = true; group.add(s);
+    }
+  });
+
+  // ── Openings: king studs, trimmers, headers, cripples ──
+  ops.forEach(op => {
+    const isWin = op.type === 'window';
+    const opX = op.position / 12;
+    const opW = op.width / 12;
+    const opH = op.height / 12;
+    const sillH = (op.sill || 0) / 12;
+    const headerH = S * 2;
+
+    const openingBottom = isWin ? P + sillH : P;
+    const openingTop = openingBottom + opH;
+    const headerBottom = openingTop;
+    const headerTopY = headerBottom + headerH;
+
+    // King studs (full height)
+    const kingGeo = new THREE.BoxGeometry(S, studH, D);
+    const kL = new THREE.Mesh(kingGeo, kingMat.clone());
+    kL.position.set(opX - S/2, P + studH/2, D/2); kL.castShadow = true; group.add(kL);
+    const kR = new THREE.Mesh(kingGeo, kingMat.clone());
+    kR.position.set(opX + opW + S/2, P + studH/2, D/2); kR.castShadow = true; group.add(kR);
+
+    // Trimmers — inside kings, beside the opening
+    // For windows: upper trimmer (header to sill) + lower trimmer (sill to bottom)
+    // For doors: single trimmer (header to bottom plate)
+    if (isWin) {
+      // Upper trimmer: headerBottom down to sill top
+      const upperTrimH = openingTop - openingBottom;
+      if (upperTrimH > 0.01) {
+        const utGeo = new THREE.BoxGeometry(S, upperTrimH, D);
+        const utL = new THREE.Mesh(utGeo, trimmerMat.clone());
+        utL.position.set(opX + S/2, openingBottom + upperTrimH/2, D/2); utL.castShadow = true; group.add(utL);
+        const utR = new THREE.Mesh(utGeo, trimmerMat.clone());
+        utR.position.set(opX + opW - S/2, openingBottom + upperTrimH/2, D/2); utR.castShadow = true; group.add(utR);
+      }
+      // Lower trimmer: sill plate bottom to bottom plate top
+      const sillPlateBottom = openingBottom - P;
+      const lowerTrimH = sillPlateBottom - P;
+      if (lowerTrimH > 0.01) {
+        const ltGeo = new THREE.BoxGeometry(S, lowerTrimH, D);
+        const ltL = new THREE.Mesh(ltGeo, trimmerMat.clone());
+        ltL.position.set(opX + S/2, P + lowerTrimH/2, D/2); ltL.castShadow = true; group.add(ltL);
+        const ltR = new THREE.Mesh(ltGeo, trimmerMat.clone());
+        ltR.position.set(opX + opW - S/2, P + lowerTrimH/2, D/2); ltR.castShadow = true; group.add(ltR);
+      }
+    } else {
+      // Door: single trimmer from bottom plate to header
+      const trimH = headerBottom - P;
+      if (trimH > 0.01) {
+        const tGeo = new THREE.BoxGeometry(S, trimH, D);
+        const tL = new THREE.Mesh(tGeo, trimmerMat.clone());
+        tL.position.set(opX + S/2, P + trimH/2, D/2); tL.castShadow = true; group.add(tL);
+        const tR = new THREE.Mesh(tGeo, trimmerMat.clone());
+        tR.position.set(opX + opW - S/2, P + trimH/2, D/2); tR.castShadow = true; group.add(tR);
+      }
+    }
+
+    // Header
+    const hGeo = new THREE.BoxGeometry(opW, headerH, D);
+    const hdr = new THREE.Mesh(hGeo, headerMat.clone());
+    hdr.position.set(opX + opW/2, headerBottom + headerH/2, D/2); hdr.castShadow = true; group.add(hdr);
+
+    // Cripples above header
+    const topPlateBottom = H - 2*P;
+    const cripAboveH = topPlateBottom - headerTopY;
+    if (cripAboveH > S) {
+      const cGeo = new THREE.BoxGeometry(S, cripAboveH, D);
+      // Place at regular spacing intervals, snapped to wall spacing grid
+      for (let cx = Math.ceil((opX + S) / spacing) * spacing; cx < opX + opW - S; cx += spacing) {
+        if (cx > opX + S && cx < opX + opW - S) {
+          const c = new THREE.Mesh(cGeo, wallStudMat.clone());
+          c.position.set(cx + S/2, headerTopY + cripAboveH/2, D/2); c.castShadow = true; group.add(c);
+        }
+      }
+    }
+
+    // Window: sill plate + cripples below
+    if (isWin) {
+      const sillGeo = new THREE.BoxGeometry(opW, P, D);
+      const sill = new THREE.Mesh(sillGeo, wallPlateMat.clone());
+      sill.position.set(opX + opW/2, openingBottom - P/2, D/2); sill.castShadow = true; group.add(sill);
+
+      const cripBelowH = openingBottom - P - P;
+      if (cripBelowH > S) {
+        const cbGeo = new THREE.BoxGeometry(S, cripBelowH, D);
+        for (let cx = Math.ceil((opX + S) / spacing) * spacing; cx < opX + opW - S; cx += spacing) {
+          if (cx > opX + S && cx < opX + opW - S) {
+            const cb = new THREE.Mesh(cbGeo, wallStudMat.clone());
+            cb.position.set(cx + S/2, P + cripBelowH/2, D/2); cb.castShadow = true; group.add(cb);
+          }
+        }
+      }
+    }
+
+    // Opening visualization
+    const oGeo = new THREE.PlaneGeometry(opW, opH);
+    const oMesh = new THREE.Mesh(oGeo, openingMat);
+    oMesh.position.set(opX + opW/2, openingBottom + opH/2, D + 0.01); group.add(oMesh);
+  });
+
+  // Sheathing (behind studs)
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), sheathMat.clone());
+  sh.position.set(W/2, H/2, D + 0.005); group.add(sh);
+
+  group.userData = { wallW: W, wallH: H, wallD: D };
+  return group;
+}
+
+function updateWallTransform(wall) {
+  if (!wall.mesh) return;
+  wall.mesh.position.set(wall.x / 12, 0, wall.z / 12);
+  wall.mesh.rotation.y = -(wall.dir * Math.PI / 180);
+}
+
+function setWallHighlight(wall, on) {
+  if (!wall.mesh) return;
+  wall.mesh.traverse(c => {
+    if (c.isMesh && c.material !== sheathMat && c.material.emissive) {
+      c.material.emissive.copy(on ? selGlow : new THREE.Color(0));
+    }
+  });
+}
+
+// ── Wall management ──
+function addWallAtCenter() {
+  const length = parseDim(document.getElementById('awLen').value);
+  const height = parseDim(document.getElementById('awH').value);
+  const material = document.getElementById('bldMaterial').value;
+  if (length <= 0 || height <= 0) return;
+  const wall = { name: `Wall ${walls.length+1}`, length, height, x: 0, z: 0, dir: 0, openings: [], material };
+  wall.mesh = buildWall3D(wall, walls.length);
+  updateWallTransform(wall);
+  scene.add(wall.mesh);
+  walls.push(wall);
+  selectWall(walls.length - 1);
+  renderList();
+}
+
+function deleteSelected() {
+  if (selectedIdx < 0) return;
+  scene.remove(walls[selectedIdx].mesh);
+  walls.splice(selectedIdx, 1);
+  selectedIdx = -1;
+  renderList();
+  document.getElementById('selPanel').style.display = 'none';
+}
+
+function rotateSelected(deg) {
+  if (selectedIdx < 0) return;
+  walls[selectedIdx].dir = (walls[selectedIdx].dir + deg + 360) % 360;
+  updateWallTransform(walls[selectedIdx]);
+  renderList();
+}
+
+function selectWall(i) {
+  if (selectedIdx >= 0) setWallHighlight(walls[selectedIdx], false);
+  selectedIdx = i;
+  if (i >= 0) {
+    setWallHighlight(walls[i], true);
+    document.getElementById('selPanel').style.display = 'block';
+  } else {
+    document.getElementById('selPanel').style.display = 'none';
+  }
+  renderList();
+}
+
+function renderList() {
+  document.getElementById('wallCount').textContent = `(${walls.length})`;
+  const el = document.getElementById('wallList');
+  if (!walls.length) { el.innerHTML = '<div style="color:var(--dim);font-size:0.75rem;padding:8px">No walls</div>'; return; }
+  el.innerHTML = walls.map((w, i) => `
+    <div class="wall-item ${i===selectedIdx?'sel':''}" onclick="selectWall(${i})">
+      <div class="wi-name">${w.name}</div>
+      <div class="wi-meta">${fmtIn(w.length)} x ${fmtIn(w.height)} · ${w.material || '2x4'} · ${['N','E','S','W'][w.dir/90] || w.dir+'°'}${w.openings.length ? ' · ' + w.openings.length + ' opening(s)' : ''}</div>
+    </div>
+  `).join('');
+}
+
+function addOpeningToWall(type) {
+  if (selectedIdx < 0) return;
+  const w = type === 'door' ? 36 : 36;
+  const h = type === 'door' ? 80 : 48;
+  const pos = walls[selectedIdx].length / 2 - w / 2;
+  walls[selectedIdx].openings.push({ type, width: w, height: h, position: pos, sill: type === 'window' ? 36 : 0 });
+  // Rebuild wall mesh
+  scene.remove(walls[selectedIdx].mesh);
+  walls[selectedIdx].mesh = buildWall3D(walls[selectedIdx], selectedIdx);
+  updateWallTransform(walls[selectedIdx]);
+  scene.add(walls[selectedIdx].mesh);
+  setWallHighlight(walls[selectedIdx], true);
+  showToast(`Added ${type} to ${walls[selectedIdx].name}`);
+}
+
+function editInFramer() {
+  if (selectedIdx < 0) return;
+  const w = walls[selectedIdx];
+  const params = new URLSearchParams({
+    width: w.length,
+    height: w.height,
+    name: w.name,
+    wallIdx: selectedIdx,
+    openings: JSON.stringify(w.openings || []),
+    fromBuilder: '1'
+  });
+  window.open('framer.html?' + params.toString(), '_blank');
+}
+
+// Listen for updates from framer
+const builderChannel = new BroadcastChannel('cutlist_sync');
+builderChannel.onmessage = (e) => {
+  if (e.data.type === 'wall_updated' && e.data.wallIdx >= 0 && e.data.wallIdx < walls.length) {
+    const wall = walls[e.data.wallIdx];
+    wall.openings = e.data.openings || [];
+    wall.length = e.data.width || wall.length;
+    wall.height = e.data.height || wall.height;
+    // Rebuild 3D
+    scene.remove(wall.mesh);
+    wall.mesh = buildWall3D(wall, e.data.wallIdx);
+    updateWallTransform(wall);
+    scene.add(wall.mesh);
+    if (e.data.wallIdx === selectedIdx) setWallHighlight(wall, true);
+    renderList();
+    showToast(`${wall.name} updated from Framer`);
+  }
+};
+
+// ── Quick structures ──
+function makeRect() {
+  const w = parseDim(prompt('Width:', '12\'') || '0');
+  const d = parseDim(prompt('Depth:', '10\'') || '0');
+  const h = parseDim(prompt('Height:', '8\'') || '0');
+  if (!w || !d || !h) return;
+
+  const material = document.getElementById('bldMaterial').value;
+  const isInterior = document.getElementById('bldDimMode').value === 'interior';
+  const wallD = getWallDepthInches(material);
+
+  // If interior dimensions, add wall depth to get exterior footprint
+  const extW = isInterior ? w + wallD * 2 : w;
+  const extD = isInterior ? d + wallD * 2 : d;
+
+  walls.forEach(wall => scene.remove(wall.mesh)); walls.length = 0;
+  [
+    { name:'Front', length:extW, x:0, z:0, dir:0 },
+    { name:'Right', length:extD, x:extW, z:0, dir:90 },
+    { name:'Back', length:extW, x:extW, z:extD, dir:180 },
+    { name:'Left', length:extD, x:0, z:extD, dir:270 },
+  ].forEach(def => {
+    const wall = { ...def, height:h, openings:[], material, mesh:null };
+    const idx = walls.length; wall.mesh = buildWall3D(wall, idx); updateWallTransform(wall); scene.add(wall.mesh); walls.push(wall);
+  });
+  renderList(); controls.target.set(extW/24, h/24, extD/24);
+  const dimLabel = isInterior ? 'interior' : 'exterior';
+  showToast(`${fmtIn(w)} x ${fmtIn(d)} ${dimLabel} rectangle (${material})`);
+}
+
+function makeLShape() {
+  const w1 = parseDim(prompt('Main width:', '16\'') || '0');
+  const d1 = parseDim(prompt('Main depth:', '12\'') || '0');
+  const w2 = parseDim(prompt('Wing width:', '8\'') || '0');
+  const d2 = parseDim(prompt('Wing depth:', '8\'') || '0');
+  const h = parseDim(prompt('Height:', '8\'') || '0');
+  if (!w1||!d1||!w2||!d2||!h) return;
+
+  const material = document.getElementById('bldMaterial').value;
+  const isInterior = document.getElementById('bldDimMode').value === 'interior';
+  const wallD = getWallDepthInches(material);
+
+  const eW1 = isInterior ? w1 + wallD * 2 : w1;
+  const eD1 = isInterior ? d1 + wallD * 2 : d1;
+  const eW2 = isInterior ? w2 + wallD * 2 : w2;
+  const eD2 = isInterior ? d2 + wallD * 2 : d2;
+
+  walls.forEach(wall => scene.remove(wall.mesh)); walls.length = 0;
+  [
+    { name:'Front', length:eW1, x:0, z:0, dir:0 },
+    { name:'Right', length:eD1, x:eW1, z:0, dir:90 },
+    { name:'Back Step', length:eW1-eW2, x:eW1, z:eD1, dir:180 },
+    { name:'Inner', length:eD2, x:eW2, z:eD1, dir:90 },
+    { name:'Wing Back', length:eW2, x:eW2, z:eD1+eD2, dir:180 },
+    { name:'Left', length:eD1+eD2, x:0, z:eD1+eD2, dir:270 },
+  ].forEach(def => {
+    const wall = { ...def, height:h, openings:[], material, mesh:null };
+    const idx = walls.length; wall.mesh = buildWall3D(wall, idx); updateWallTransform(wall); scene.add(wall.mesh); walls.push(wall);
+  });
+  renderList(); showToast('L-shape created (' + material + ')');
+}
+
+// ── Snap logic ──
+function toggleSnap() {
+  snapEnabled = !snapEnabled;
+  document.getElementById('snapLabel').textContent = snapEnabled ? 'ON' : 'OFF';
+}
+
+// ── Overlap detection ──
+// Oriented rectangle overlap using Separating Axis Theorem (SAT)
+function getWallOBB(wall) {
+  const W = wall.length / 12;
+  const D = getWallDepthInches(wall.material || '2x4') / 12;
+  const rad = -(wall.dir * Math.PI / 180);
+  const ox = wall.x / 12, oz = wall.z / 12;
+  const dx = Math.cos(rad), dz = -Math.sin(rad);
+  const nx = -dz, nz = dx;
+  // Center of the wall rectangle
+  const cx = ox + dx * W/2 + nx * D/2;
+  const cz = oz + dz * W/2 + nz * D/2;
+  return { cx, cz, halfW: W/2, halfD: D/2, axisW: {x:dx, z:dz}, axisD: {x:nx, z:nz} };
+}
+
+function obbOverlap(a, b) {
+  // SAT test for two oriented rectangles
+  const axes = [a.axisW, a.axisD, b.axisW, b.axisD];
+  const margin = 0.04; // ~0.5" tolerance so touching is OK
+  for (const axis of axes) {
+    const projA = Math.abs(a.halfW * (a.axisW.x * axis.x + a.axisW.z * axis.z)) +
+                  Math.abs(a.halfD * (a.axisD.x * axis.x + a.axisD.z * axis.z));
+    const projB = Math.abs(b.halfW * (b.axisW.x * axis.x + b.axisW.z * axis.z)) +
+                  Math.abs(b.halfD * (b.axisD.x * axis.x + b.axisD.z * axis.z));
+    const dist = Math.abs((b.cx - a.cx) * axis.x + (b.cz - a.cz) * axis.z);
+    if (dist > projA + projB - margin) return false; // separated on this axis
+  }
+  return true; // overlapping on all axes
+}
+
+function checkOverlap(wall, skipIdx) {
+  const a = getWallOBB(wall);
+  for (let i = 0; i < walls.length; i++) {
+    if (i === skipIdx) continue;
+    const b = getWallOBB(walls[i]);
+    if (obbOverlap(a, b)) return walls[i].name;
+  }
+  return null;
+}
+
+function getWallEndpoints(wall) {
+  // Returns the two end points of a wall in world XZ (in feet)
+  const W = wall.length / 12;
+  const rad = -(wall.dir * Math.PI / 180);
+  const ox = wall.x / 12, oz = wall.z / 12;
+  const dx = Math.cos(rad) * W, dz = -Math.sin(rad) * W;
+  return [
+    { x: ox, z: oz },
+    { x: ox + dx, z: oz + dz }
+  ];
+}
+
+function getWallCornerPoints(wall) {
+  const W = wall.length / 12;
+  const D = getWallDepthInches(wall.material || '2x4') / 12;
+  const rad = -(wall.dir * Math.PI / 180);
+  const ox = wall.x / 12, oz = wall.z / 12;
+  // Wall direction vector
+  const dx = Math.cos(rad), dz = -Math.sin(rad);
+  // Wall normal (perpendicular, into the wall depth)
+  const nx = -dz, nz = dx;
+
+  return [
+    { x: ox, z: oz },                                           // start front
+    { x: ox + nx*D, z: oz + nz*D },                             // start back
+    { x: ox + dx*W, z: oz + dz*W },                             // end front
+    { x: ox + dx*W + nx*D, z: oz + dz*W + nz*D },              // end back
+  ];
+}
+
+function trySnap(dragWall) {
+  if (!snapEnabled) return false;
+  const dragPts = getWallCornerPoints(dragWall);
+  let snapped = false;
+  let bestDist = SNAP_DIST;
+  let bestOffset = null;
+
+  for (const other of walls) {
+    if (other === dragWall) continue;
+    const otherPts = getWallCornerPoints(other);
+
+    // Try snapping each corner of drag wall to each corner of other wall
+    for (const dp of dragPts) {
+      for (const op of otherPts) {
+        const dist = Math.sqrt((dp.x - op.x)**2 + (dp.z - op.z)**2);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestOffset = { x: (op.x - dp.x) * 12, z: (op.z - dp.z) * 12 };
+        }
+      }
+    }
+
+    // Also snap endpoints (wall center-line to center-line for clean corners)
+    const dragEnd = getWallEndpoints(dragWall);
+    const otherEnd = getWallEndpoints(other);
+    for (const dp of dragEnd) {
+      for (const op of otherEnd) {
+        const dist = Math.sqrt((dp.x - op.x)**2 + (dp.z - op.z)**2);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestOffset = { x: (op.x - dp.x) * 12, z: (op.z - dp.z) * 12 };
+        }
+      }
+    }
+  }
+
+  if (bestOffset) {
+    dragWall.x += bestOffset.x;
+    dragWall.z += bestOffset.z;
+    snapped = true;
+    const ind = document.getElementById('snapInd');
+    ind.style.display = 'block';
+    clearTimeout(ind._t); ind._t = setTimeout(() => ind.style.display = 'none', 800);
+  }
+  return snapped;
+}
+
+// ── Drag walls ──
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let dragging = null; // { wallIdx, startMouse, startX, startZ }
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+
+  // Hit test walls
+  for (let i = walls.length - 1; i >= 0; i--) {
+    const hits = raycaster.intersectObject(walls[i].mesh, true);
+    if (hits.length) {
+      selectWall(i);
+      // Start drag
+      const intersection = new THREE.Vector3();
+      raycaster.ray.intersectPlane(dragPlane, intersection);
+      dragging = { wallIdx: i, startMouse: intersection.clone(), startX: walls[i].x, startZ: walls[i].z };
+      canvas.style.cursor = 'grabbing';
+      controls.enabled = false;
+      if (planControls) planControls.enabled = false;
+      e.preventDefault();
+      return;
+    }
+  }
+  // Clicked empty — deselect
+  selectWall(-1);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) {
+    // Hover cursor
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    let hovering = false;
+    for (const w of walls) { if (raycaster.intersectObject(w.mesh, true).length) { hovering = true; break; } }
+    canvas.style.cursor = hovering ? 'grab' : 'default';
+    return;
+  }
+
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const intersection = new THREE.Vector3();
+  raycaster.ray.intersectPlane(dragPlane, intersection);
+
+  const wall = walls[dragging.wallIdx];
+  const dx = (intersection.x - dragging.startMouse.x) * 12; // feet to inches
+  const dz = (intersection.z - dragging.startMouse.z) * 12;
+
+  wall.x = dragging.startX + dx;
+  wall.z = dragging.startZ + dz;
+
+  // Snap to grid (1" increments)
+  wall.x = Math.round(wall.x);
+  wall.z = Math.round(wall.z);
+
+  trySnap(wall);
+  updateWallTransform(wall);
+
+  // Visual overlap warning during drag
+  const overlap = checkOverlap(wall, dragging.wallIdx);
+  wall.mesh.traverse(c => {
+    if (c.isMesh && c.material.emissive) {
+      c.material.emissive.copy(overlap ? new THREE.Color(0x440000) : selGlow);
+    }
+  });
+});
+
+canvas.addEventListener('pointerup', () => {
+  if (dragging) {
+    const wall = walls[dragging.wallIdx];
+    const overlap = checkOverlap(wall, dragging.wallIdx);
+    if (overlap) {
+      // Revert to start position
+      wall.x = dragging.startX;
+      wall.z = dragging.startZ;
+      updateWallTransform(wall);
+      showToast(`⚠ Overlaps with ${overlap} — reverted`);
+    }
+    dragging = null;
+    canvas.style.cursor = 'default';
+    controls.enabled = viewMode === '3d';
+    if (planControls) planControls.enabled = viewMode === 'plan';
+    renderList();
+  }
+});
+
+// ── View mode ──
+function setView(mode) {
+  viewMode = mode;
+  document.getElementById('tb3d').classList.toggle('active', mode === '3d');
+  document.getElementById('tbPlan').classList.toggle('active', mode === 'plan');
+
+  if (mode === 'plan') {
+    camera = camPlan;
+    controls.enabled = false;
+    // Set up plan view panning
+    if (!planControls) {
+      planControls = new OrbitControls(camPlan, canvas);
+      planControls.enableRotate = false;
+      planControls.enableDamping = true;
+      planControls.screenSpacePanning = true;
+      planControls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+    }
+    planControls.enabled = true;
+    camPlan.position.set(0, 50, 0);
+    camPlan.lookAt(0, 0, 0);
+    document.getElementById('hint').textContent = 'Top-down orthographic • Drag walls to move • Scroll to zoom';
+  } else {
+    camera = cam3d;
+    controls.enabled = true;
+    if (planControls) planControls.enabled = false;
+    document.getElementById('hint').textContent = 'Click wall to select • Drag to move • Scroll to zoom';
+  }
+}
+
+// ── Export ──
+function exportAllCuts() {
+  if (!walls.length) { showToast('Add walls first'); return; }
+  const projects = JSON.parse(localStorage.getItem('cutlist_projects') || '{}');
+  walls.forEach(w => {
+    const P = 1.5, S = 1.5, spacing = 16;
+    const mat = w.material || '2x4';
+    const matW = getWallDepthInches(mat);
+    const studH = w.height - P * 3;
+    const numStuds = Math.ceil(w.length / spacing) + 1;
+    const cuts = [];
+    for (let i = 0; i < 3; i++) cuts.push({ label: i<2?`Top Plate ${i+1}`:'Bottom Plate', mm:w.length*25.4, angle:0, tilt:0, orientation:'flat', material:mat, matWidth:matW, matThick:1.5, inputUnit:'in', done:false });
+    for (let i = 0; i < numStuds; i++) cuts.push({ label:`Stud ${i+1}`, mm:studH*25.4, angle:0, tilt:0, orientation:'flat', material:mat, matWidth:matW, matThick:1.5, inputUnit:'in', done:false });
+    projects[`Frame: ${w.name}`] = cuts;
+  });
+  localStorage.setItem('cutlist_projects', JSON.stringify(projects));
+  showToast(`${walls.length} wall cut lists exported`);
+}
+
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+
+// Expose
+window.addWallAtCenter=addWallAtCenter; window.deleteSelected=deleteSelected;
+window.rotateSelected=rotateSelected; window.selectWall=selectWall;
+window.makeRect=makeRect; window.makeLShape=makeLShape;
+window.toggleSnap=toggleSnap; window.setView=setView;
+window.addOpeningToWall=addOpeningToWall; window.editInFramer=editInFramer;
+window.exportAllCuts=exportAllCuts;
+
+// ── Render ──
+function animate() {
+  requestAnimationFrame(animate);
+  if (viewMode === '3d') controls.update();
+  else if (planControls) planControls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

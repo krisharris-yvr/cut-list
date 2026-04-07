@@ -66,18 +66,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* ── Layout ── */
+  /* ── Layout: scene fills page, panel overlays ── */
   .app {
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    grid-template-rows: 1fr;
+    position: relative;
     height: 100vh;
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-
-  @media (max-width: 1000px) {
-    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    overflow: hidden;
   }
 
   .unit-pills {
@@ -109,6 +102,8 @@
 
   /* ── Main Panel (left) ── */
   .main-panel {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -173,12 +168,12 @@
   /* 3D Scene */
   .scene-wrap {
     flex: 1;
-    margin: 16px 36px 20px;
-    border-radius: 16px;
+    margin: 0;
+    border-radius: 0;
     overflow: hidden;
     position: relative;
     background: #e8e8ed;
-    min-height: 300px;
+    min-height: 100%;
   }
 
   #threeCanvas { width: 100%; height: 100%; display: block; }
@@ -238,11 +233,17 @@
 
   /* ── Side Panel (right) ── */
   .side-panel {
-    background: transparent;
+    position: absolute;
+    top: 50px; right: 0; bottom: 0;
+    width: 380px;
+    background: rgba(242,242,247,0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border-left: 1px solid rgba(0,0,0,0.06);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    z-index: 20;
   }
 
   .side-header {
@@ -468,6 +469,34 @@
     font-size: 0.85rem;
   }
 
+  /* Collapsible sections */
+  .collapse-section {
+    border: 1.5px solid rgba(0,0,0,0.08);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  [data-theme="dark"] .collapse-section { border-color: rgba(255,255,255,0.08); }
+
+  .collapse-section summary {
+    padding: 10px 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #86868b;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .collapse-section summary::-webkit-details-marker { display: none; }
+  .collapse-section summary::after { content: '+'; font-size: 1rem; }
+  .collapse-section[open] summary::after { content: '\2212'; }
+  .collapse-section[open] summary { border-bottom: 1px solid rgba(0,0,0,0.06); }
+  [data-theme="dark"] .collapse-section[open] summary { border-color: rgba(255,255,255,0.06); }
+
+  .collapse-section .add-form { padding: 10px 14px 14px; }
+
   /* Project nav */
   .proj-nav {
     display: flex; align-items: center; gap: 8px;
@@ -519,7 +548,7 @@
   .scene-readouts {
     position: absolute;
     top: 14px;
-    right: 14px;
+    right: 395px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -646,8 +675,8 @@
   /* ── Lighting Tuner ── */
   .tuner-toggle {
     position: absolute;
-    top: 14px;
-    left: 14px;
+    bottom: 14px;
+    right: 395px;
     background: rgba(255,255,255,0.85);
     backdrop-filter: blur(10px);
     border: none;
@@ -665,8 +694,8 @@
 
   .tuner-panel {
     position: absolute;
-    top: 44px;
-    left: 14px;
+    bottom: 44px;
+    right: 395px;
     background: rgba(255,255,255,0.92);
     backdrop-filter: blur(12px);
     border-radius: 12px;
@@ -1075,9 +1104,104 @@
     display: block;
     margin-top: 2px;
   }
+  /* ── Motor Control / Setup Wizard ── */
+  .motor-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(12px); z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .motor-overlay.hidden { display: none; }
+
+  .motor-wizard {
+    background: white; border-radius: 20px; padding: 32px;
+    max-width: 500px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  [data-theme="dark"] .motor-wizard { background: #1a1a2e; }
+
+  .motor-wizard h2 {
+    font-size: 1.3rem; font-weight: 700; margin-bottom: 8px;
+  }
+  .motor-wizard p {
+    font-size: 0.85rem; color: #86868b; margin-bottom: 20px; line-height: 1.5;
+  }
+
+  .motor-status {
+    background: #f2f2f7; border-radius: 14px; padding: 20px; margin-bottom: 20px;
+  }
+  [data-theme="dark"] .motor-status { background: #0f3460; }
+
+  .motor-status .ms-label {
+    font-size: 0.62rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #86868b;
+  }
+  .motor-status .ms-value {
+    font-size: 2.5rem; font-weight: 300; letter-spacing: -1px; margin-top: 4px;
+  }
+  .motor-status .ms-sub {
+    font-size: 0.78rem; color: #86868b; margin-top: 4px;
+  }
+
+  .motor-progress {
+    height: 6px; background: #e8e8ed; border-radius: 3px;
+    margin: 16px 0; overflow: hidden;
+  }
+  [data-theme="dark"] .motor-progress { background: #16213e; }
+  .motor-progress .mp-bar {
+    height: 100%; background: #0071e3; border-radius: 3px;
+    transition: width 0.3s;
+  }
+
+  .motor-btn {
+    padding: 14px 28px; border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; margin: 4px; transition: all 0.15s;
+  }
+  .motor-btn.primary { background: #0071e3; color: white; }
+  .motor-btn.primary:hover { background: #005bb5; }
+  .motor-btn.secondary { background: #e8e8ed; color: #1d1d1f; }
+  [data-theme="dark"] .motor-btn.secondary { background: #16213e; color: #e8e8ed; }
+  .motor-btn.secondary:hover { background: #d1d1d6; }
+  .motor-btn.danger { background: #ff3b30; color: white; }
+  .motor-btn.large { width: 100%; padding: 16px; font-size: 1.1rem; }
+
+  .motor-input-row {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    margin: 16px 0;
+  }
+  .motor-input-row input {
+    width: 120px; text-align: center; font-size: 1.4rem; font-weight: 300;
+    border: 2px solid #e8e8ed; border-radius: 10px; padding: 10px;
+    font-family: inherit; outline: none;
+  }
+  [data-theme="dark"] .motor-input-row input {
+    background: #16213e; border-color: #333; color: #e8e8ed;
+  }
+  .motor-input-row input:focus { border-color: #0071e3; }
+  .motor-input-row .mi-unit {
+    font-size: 1.1rem; color: #86868b; font-weight: 500;
+  }
+
+  /* Motor status bar in main UI */
+  .motor-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-top: 1px solid rgba(0,0,0,0.06);
+    font-size: 0.78rem; color: #86868b; flex-shrink: 0;
+  }
+  [data-theme="dark"] .motor-bar { border-color: rgba(255,255,255,0.08); }
+  .motor-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .motor-dot.green { background: #34c759; }
+  .motor-dot.yellow { background: #ff9f0a; animation: pulse 1s infinite; }
+  .motor-dot.red { background: #ff3b30; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
   /* ── Dark mode overrides ── */
   [data-theme="dark"] body, [data-theme="dark"] { background: var(--bg); color: var(--text); }
-  [data-theme="dark"] .side-panel { background: #111118; border-color: var(--border); }
+  [data-theme="dark"] .side-panel { background: rgba(17,17,24,0.6); border-color: var(--border); }
   [data-theme="dark"] .side-header { border-color: var(--border); }
   [data-theme="dark"] .add-form { border-color: var(--border); }
   [data-theme="dark"] .field input, [data-theme="dark"] .field select {
@@ -1115,6 +1239,8 @@
   [data-theme="dark"] .side-title { color: var(--text-dim); }
   [data-theme="dark"] .empty-state { color: var(--text-dim); }
   [data-theme="dark"] .scene-hint { background: rgba(0,0,0,0.7); }
+  [data-theme="dark"] #cutNameTitle { color: #f5f5f7; }
+  [data-theme="dark"] #cutNameOverlay .ro-label-style { color: #aab0bc; }
   [data-theme="dark"] .tuner-panel { background: rgba(26,26,46,0.95); }
   [data-theme="dark"] .tuner-row label { color: var(--text-dim); }
   [data-theme="dark"] .cam-panel { background: rgba(26,26,46,0.95); }
@@ -1141,8 +1267,12 @@
   <!-- Top Bar -->
   <!-- Main Panel -->
   <div class="main-panel">
-    <!-- Info Bar -->
-    <div class="info-bar">
+    <!-- 3D Scene (fills entire page) -->
+    <div class="scene-wrap" id="sceneContainer">
+      <canvas id="threeCanvas"></canvas>
+
+    <!-- Info Bar (overlaid on scene) -->
+    <div class="info-bar" style="position:absolute;bottom:14px;left:14px;z-index:10;padding:0;gap:4px">
       <div class="info-card" style="padding:4px 2px;">
         <div class="unit-pills">
           <button class="unit-pill active" data-unit="in" onclick="setDisplayUnit('in')">in</button>
@@ -1165,31 +1295,36 @@
       </div>
     </div>
 
-    <!-- 3D Scene -->
-    <div class="scene-wrap" id="sceneContainer">
-      <canvas id="threeCanvas"></canvas>
       <button class="tuner-toggle" onclick="toggleTuner()" id="tunerToggle">Tune</button>
       <div class="tuner-panel" id="tunerPanel">
-        <div class="tuner-row"><label>Exposure <span id="tvExposure">0.45</span></label><input type="range" min="0.1" max="3" step="0.05" value="0.45" oninput="tuneExposure(this.value)"></div>
+        <div class="tuner-row"><label>Exposure <span id="tvExposure">0.30</span></label><input type="range" min="0.1" max="3" step="0.05" value="0.30" oninput="tuneExposure(this.value)"></div>
         <div class="tuner-row"><label>Key Light <span id="tvKey">3.9</span></label><input type="range" min="0" max="10" step="0.1" value="3.9" oninput="tuneKey(this.value)"></div>
         <div class="tuner-row"><label>Fill Light <span id="tvFill">1.4</span></label><input type="range" min="0" max="6" step="0.1" value="1.4" oninput="tuneFill(this.value)"></div>
-        <div class="tuner-row"><label>Rim Light <span id="tvRim">2.5</span></label><input type="range" min="0" max="6" step="0.1" value="2.5" oninput="tuneRim(this.value)"></div>
+        <div class="tuner-row"><label>Rim Light <span id="tvRim">2.1</span></label><input type="range" min="0" max="6" step="0.1" value="2.1" oninput="tuneRim(this.value)"></div>
         <div class="tuner-row"><label>Ambient <span id="tvAmb">0.5</span></label><input type="range" min="0" max="4" step="0.05" value="0.5" oninput="tuneAmbient(this.value)"></div>
         <div class="tuner-row"><label>Env Map <span id="tvEnv">0.8</span></label><input type="range" min="0" max="3" step="0.1" value="0.8" oninput="tuneEnvMap(this.value)"></div>
-        <div class="tuner-row"><label>Metalness <span id="tvMetal">0.85</span></label><input type="range" min="0" max="1" step="0.05" value="0.85" oninput="tuneMetalness(this.value)"></div>
-        <div class="tuner-row"><label>Roughness <span id="tvRough">0.60</span></label><input type="range" min="0" max="1" step="0.05" value="0.60" oninput="tuneRoughness(this.value)"></div>
+        <div class="tuner-row"><label>Metalness <span id="tvMetal">0.65</span></label><input type="range" min="0" max="1" step="0.05" value="0.65" oninput="tuneMetalness(this.value)"></div>
+        <div class="tuner-row"><label>Roughness <span id="tvRough">0.45</span></label><input type="range" min="0" max="1" step="0.05" value="0.45" oninput="tuneRoughness(this.value)"></div>
         <div class="tuner-row"><label>Flat Normals</label><input type="range" min="0" max="1" step="1" value="0" oninput="toggleFlatNormals(this.value)"><div class="val" id="tvFlat">Off</div></div>
         <div class="tuner-row"><label>Edge Lines</label><input type="range" min="0" max="2" step="1" value="0" oninput="toggleEdgeLines(this.value)"><div class="val" id="tvEdge">Off</div></div>
         <button class="tuner-export" onclick="exportTunerSettings()">Copy Settings</button>
       </div>
+      <div id="cutNameOverlay" style="position:absolute;top:55px;left:14px;z-index:5;pointer-events:none;display:none">
+        <div style="font-size:0.55rem;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;color:#86868b">Current Cut</div>
+        <div id="cutNameTitle" style="font-size:2rem;font-weight:300;letter-spacing:-0.5px;margin-top:2px;color:var(--text)">--</div>
+      </div>
       <div class="scene-readouts">
+        <div class="readout">
+          <div class="ro-label">Material</div>
+          <div class="ro-value" id="materialValue" style="font-size:1.4rem">2x4</div>
+        </div>
         <div class="readout primary">
           <div class="ro-label">Fence</div>
           <div class="ro-value"><span id="fenceValue">--</span><span class="ro-unit" id="fenceUnit"></span></div>
         </div>
         <div class="readout">
           <div class="ro-label">Miter</div>
-          <div class="ro-value" id="angleValue">90&deg;</div>
+          <div class="ro-value" id="angleValue">0&deg;</div>
         </div>
         <div class="readout">
           <div class="ro-label">Bevel</div>
@@ -1199,7 +1334,7 @@
       <div class="scene-badge-left" id="orientBadge" style="display:none">
         <div class="orient-label" id="orientLabel">Flat</div>
       </div>
-      <button class="cam-toggle" onclick="toggleCamPanel()">Cameras</button>
+      <!-- Cameras panel moved into Tune -->
       <div class="cam-panel" id="camPanel">
         <h3>Camera Keyframes</h3>
         <div class="cam-save-row">
@@ -1215,105 +1350,111 @@
 
   <!-- Side Panel -->
   <div class="side-panel">
-    <div class="side-header">
-      <div class="side-title">Add Cut</div>
+    <!-- Action bar -->
+    <div id="projActions" style="display:none;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,0.06);flex-shrink:0">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="act-btn" onclick="exportCSV()" style="width:auto;padding:5px 10px;font-size:0.68rem;font-weight:600;color:#0071e3">Export</button>
+        <button class="act-btn" onclick="document.getElementById('csvImport').click()" style="width:auto;padding:5px 10px;font-size:0.68rem;font-weight:600;color:#34c759">Import</button>
+        <input type="file" id="csvImport" accept=".csv" style="display:none" onchange="importCSV(this)">
+        <button class="act-btn" onclick="openOptimizer()" style="width:auto;padding:5px 10px;font-size:0.68rem;font-weight:600;color:#0071e3">Optimize</button>
+        <button class="act-btn" onclick="restartProject()" style="width:auto;padding:5px 10px;font-size:0.68rem;font-weight:600;color:#ff9f0a">Restart</button>
+      </div>
     </div>
-
-    <div class="add-form">
-      <div class="field">
-        <label>Label</label>
-        <input type="text" id="cutLabel" placeholder="Side rail, stretcher...">
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label>Length</label>
-          <input type="text" id="cutLength" placeholder='12 3/8' autofocus>
-        </div>
-        <div class="field narrow">
-          <label>Unit</label>
-          <select id="cutUnit">
-            <option value="in">in</option>
-            <option value="mm">mm</option>
-            <option value="cm">cm</option>
-          </select>
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field narrow">
-          <label>Miter &deg;</label>
-          <input type="number" id="cutAngle" value="90" min="45" max="135" step="0.5">
-        </div>
-        <div class="field narrow">
-          <label>Bevel &deg;</label>
-          <input type="number" id="cutTilt" value="0" min="-48" max="48" step="0.5">
-        </div>
-        <div class="field narrow">
-          <label>Qty</label>
-          <input type="number" id="cutQty" value="1" min="1" max="99">
-        </div>
-        <div class="field" style="flex:0 0 70px">
-          <label>Material</label>
-          <select id="cutMaterial" onchange="onMaterialChange()">
-            <option value="2x4">2x4</option>
-            <option value="2x2">2x2</option>
-            <option value="2x6">2x6</option>
-            <option value="2x8">2x8</option>
-            <option value="4x4">4x4</option>
-            <option value="4x6">4x6</option>
-            <option value="custom">Custom</option>
-          </select>
-        </div>
-      </div>
-      <div class="field-row" id="customMaterialRow" style="display:none">
-        <div class="field narrow">
-          <label>Width"</label>
-          <input type="number" id="customWidth" value="3.5" min="0.5" max="24" step="0.25">
-        </div>
-        <div class="field narrow">
-          <label>Thick"</label>
-          <input type="number" id="customThick" value="1.5" min="0.5" max="12" step="0.25">
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label>Orientation</label>
-          <div class="orient-pills">
-            <button class="orient-pill active" data-orient="flat" onclick="setOrientation('flat')">
-              <svg width="28" height="14" viewBox="0 0 28 14"><rect x="2" y="6" width="24" height="7" rx="1" fill="#c4956a" stroke="#a07550" stroke-width="0.8"/></svg>
-              Flat
-            </button>
-            <button class="orient-pill" data-orient="edge" onclick="setOrientation('edge')">
-              <svg width="28" height="14" viewBox="0 0 28 14"><rect x="11" y="0" width="6" height="13" rx="1" fill="#c4956a" stroke="#a07550" stroke-width="0.8"/></svg>
-              Edge
-            </button>
-          </div>
-        </div>
-      </div>
-      <button class="add-btn" onclick="addCut()">Add Cut</button>
-      <button class="add-btn" onclick="openNumpad()" style="margin-top:6px;background:#0071e3">Numpad Entry</button>
-    </div>
-
-    <!-- Project nav bar (shown when inside a project) -->
+    <!-- Project nav bar -->
     <div class="proj-nav" id="projNav" style="display:none">
       <button class="proj-back" onclick="showProjectList()">
         <span style="font-size:1rem;margin-right:4px">&larr;</span> Projects
       </button>
       <div class="proj-current" id="projCurrentName">Default</div>
-      <div style="display:flex;gap:4px">
-        <button class="act-btn" onclick="exportCSV()" title="Export CSV" style="width:auto;padding:3px 8px;font-size:0.6rem;font-weight:600;color:#0071e3">CSV</button>
-        <button class="act-btn" onclick="document.getElementById('csvImport').click()" title="Import CSV" style="width:auto;padding:3px 8px;font-size:0.6rem;font-weight:600;color:#34c759">Import</button>
-        <input type="file" id="csvImport" accept=".csv" style="display:none" onchange="importCSV(this)">
-        <button class="act-btn" onclick="openOptimizer()" title="Optimize" style="width:auto;padding:3px 8px;font-size:0.6rem;font-weight:600;color:#0071e3">Opt</button>
-      </div>
     </div>
     <span id="cutCount" style="display:none"></span>
 
     <!-- Project list (shown at top level) -->
-    <div class="cut-list-scroll" id="projectListItems" style="display:none"></div>
+    <div class="cut-list-scroll" id="projectListItems" style="display:none;padding-top:16px"></div>
 
-    <!-- Cut list (shown inside a project) -->
-    <div class="cut-list-scroll" id="cutListItems">
+    <!-- Cut list (shown inside a project) — takes up most of the panel -->
+    <div class="cut-list-scroll" id="cutListItems" style="flex:1">
       <div class="empty-state">No cuts yet</div>
+    </div>
+
+    <!-- Collapsible action sections -->
+    <div style="padding:0 12px 8px;flex-shrink:0">
+      <!-- Edge Clean -->
+      <button onclick="edgeClean()" style="width:100%;padding:10px;background:none;border:1.5px solid rgba(0,113,227,0.2);border-radius:10px;color:#0071e3;font-size:0.75rem;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:6px;transition:all 0.15s" onmouseover="this.style.background='rgba(0,113,227,0.06)'" onmouseout="this.style.background='none'">Edge Clean &mdash; 90&deg; square trim</button>
+
+      <!-- Add Cut (collapsible) -->
+      <details class="collapse-section">
+        <summary>Add Cut</summary>
+        <div class="add-form" style="border:none;padding:10px 0 0">
+          <div class="field">
+            <label>Label</label>
+            <input type="text" id="cutLabel" placeholder="Side rail, stretcher...">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Length</label>
+              <input type="text" id="cutLength" placeholder='12 3/8' autofocus>
+            </div>
+            <div class="field narrow">
+              <label>Unit</label>
+              <select id="cutUnit">
+                <option value="in">in</option>
+                <option value="mm">mm</option>
+                <option value="cm">cm</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field narrow"><label>Miter &deg;</label><input type="number" id="cutAngle" value="0" min="-60" max="60" step="0.5"></div>
+            <div class="field narrow"><label>Bevel &deg;</label><input type="number" id="cutTilt" value="0" min="-48" max="48" step="0.5"></div>
+            <div class="field narrow"><label>Qty</label><input type="number" id="cutQty" value="1" min="1" max="99"></div>
+            <div class="field" style="flex:0 0 90px">
+              <label>Material</label>
+              <select id="cutMaterial" onchange="onMaterialChange()">
+                <option value="2x4">2x4</option><option value="1x2">1x2</option><option value="1x4">1x4</option>
+                <option value="2x2">2x2</option><option value="2x6">2x6</option><option value="2x8">2x8</option>
+                <option value="4x4">4x4</option><option value="4x6">4x6</option><option value="custom">Custom</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row" id="customMaterialRow" style="display:none">
+            <div class="field narrow"><label>Width"</label><input type="number" id="customWidth" value="3.5" min="0.5" max="24" step="0.25"></div>
+            <div class="field narrow"><label>Thick"</label><input type="number" id="customThick" value="1.5" min="0.5" max="12" step="0.25"></div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Orientation</label>
+              <div class="orient-pills">
+                <button class="orient-pill active" data-orient="flat" onclick="setOrientation('flat')">
+                  <svg width="40" height="22" viewBox="0 0 40 22">
+                    <rect x="2" y="12" width="36" height="8" rx="1" fill="#d4a574" stroke="#a07550" stroke-width="0.8"/>
+                    <line x1="2" y1="22" x2="38" y2="22" stroke="#86868b" stroke-width="0.5"/>
+                    <text x="20" y="9" text-anchor="middle" fill="#86868b" font-size="6" font-family="Inter">wide down</text>
+                  </svg>
+                  Flat
+                </button>
+                <button class="orient-pill" data-orient="edge" onclick="setOrientation('edge')">
+                  <svg width="40" height="22" viewBox="0 0 40 22">
+                    <rect x="14" y="2" width="12" height="18" rx="1" fill="#d4a574" stroke="#a07550" stroke-width="0.8"/>
+                    <line x1="2" y1="22" x2="38" y2="22" stroke="#86868b" stroke-width="0.5"/>
+                    <text x="20" y="9" text-anchor="middle" fill="#86868b" font-size="5" font-family="Inter">narrow</text>
+                  </svg>
+                  Edge
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="add-btn" onclick="addCut()">Add Cut</button>
+          <button class="add-btn" onclick="openNumpad()" style="margin-top:6px;background:#0071e3">Numpad Entry</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- Motor status bar -->
+    <div class="motor-bar" id="motorBar" onclick="openMotorSetup()">
+      <div class="motor-dot" id="motorDot"></div>
+      <span id="motorStatusText">Motor: Not configured</span>
+      <span style="margin-left:auto;color:#0071e3;font-weight:600;cursor:pointer">Setup</span>
     </div>
   </div>
 </div>
@@ -1392,6 +1533,13 @@
   </div>
 </div>
 
+<!-- Motor Setup Wizard Overlay -->
+<div class="motor-overlay" id="motorOverlay">
+  <div class="motor-wizard" id="motorWizard">
+    <!-- Content filled by JS -->
+  </div>
+</div>
+
 <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">&#9790;</button>
 <div class="toast" id="toast"></div>
 
@@ -1425,7 +1573,7 @@ renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.45;
+renderer.toneMappingExposure = 0.3;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -1457,6 +1605,20 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
+// Fix black textures after minimize/restore
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && renderer) {
+    renderer.resetState();
+    // Re-flag all textures as needing update
+    scene.traverse(child => {
+      if (child.isMesh) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => { if (m?.map) m.map.needsUpdate = true; if (m) m.needsUpdate = true; });
+      }
+    });
+  }
+});
+
 // ── ENVIRONMENT ──
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
@@ -1486,7 +1648,7 @@ scene.add(key);
 const fillLight = new THREE.DirectionalLight(0xddeeff, 1.4);
 fillLight.position.set(-3, 3, -2);
 scene.add(fillLight);
-const rimLight = new THREE.DirectionalLight(0xffe8cc, 2.5);
+const rimLight = new THREE.DirectionalLight(0xffe8cc, 2.1);
 rimLight.position.set(-2, 2, 4);
 scene.add(rimLight);
 const ambLight = new THREE.AmbientLight(0xccccdd, 0.5);
@@ -1537,8 +1699,8 @@ function fixMaterial(mat) {
   mat.side = THREE.DoubleSide;
   mat.alphaMap = null;
   mat.envMapIntensity = 0.8;
-  if (mat.metalness !== undefined) mat.metalness = Math.min(1, mat.metalness + 0.35);
-  if (mat.roughness !== undefined) mat.roughness = Math.min(1, mat.roughness + 0.1);
+  if (mat.metalness !== undefined) mat.metalness = Math.min(1, mat.metalness + 0.15);
+  if (mat.roughness !== undefined) mat.roughness = Math.max(0, mat.roughness - 0.05);
   mat.needsUpdate = true;
 }
 
@@ -1620,8 +1782,31 @@ function loadModel() {
     // Build group wrappers from config
     if (sawConfig) buildGroupHierarchy();
 
+    // Cache reference points in world space (calculated once, never changes)
+    const ms = sawModel.scale.x;
+    const baseRot = new THREE.Euler(-Math.PI / 2, 0, 0);
+    const refs = sawConfig?.refPoints;
+    anim._cachedRefs = {};
+    ['bladeContact', 'fenceface', 'tableTop'].forEach(key => {
+      if (refs?.[key]) {
+        const v = new THREE.Vector3(refs[key].x * ms, refs[key].y * ms, refs[key].z * ms);
+        v.applyEuler(baseRot);
+        v.add(sawModel.position);
+        anim._cachedRefs[key] = v;
+      }
+    });
+
+    console.log('Cached refs:', JSON.stringify({
+      blade: {x: anim._cachedRefs.bladeContact?.x?.toFixed(4), y: anim._cachedRefs.bladeContact?.y?.toFixed(4), z: anim._cachedRefs.bladeContact?.z?.toFixed(4)},
+      fence: {x: anim._cachedRefs.fenceface?.x?.toFixed(4), y: anim._cachedRefs.fenceface?.y?.toFixed(4), z: anim._cachedRefs.fenceface?.z?.toFixed(4)},
+      table: {x: anim._cachedRefs.tableTop?.x?.toFixed(4), y: anim._cachedRefs.tableTop?.y?.toFixed(4), z: anim._cachedRefs.tableTop?.z?.toFixed(4)},
+    }));
+
     // Add fence stop and wood piece
     buildFenceAndWood();
+
+    // Add miter/tilt angle labels pinned to the saw
+    buildAngleLabels();
 
     modelLoaded = true;
 
@@ -1744,10 +1929,10 @@ let woodBody = null;
 function makeWoodTex(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
-  x.fillStyle = '#b8845a'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#d4a574'; x.fillRect(0, 0, w, h);
   for (let i = 0; i < 60; i++) {
     const y = Math.random() * h;
-    x.strokeStyle = `rgba(${100+Math.random()*40},${60+Math.random()*30},${30+Math.random()*20},${0.12+Math.random()*0.18})`;
+    x.strokeStyle = `rgba(${140+Math.random()*40},${90+Math.random()*30},${50+Math.random()*20},${0.1+Math.random()*0.15})`;
     x.lineWidth = 0.5 + Math.random() * 3;
     x.beginPath(); x.moveTo(0, y);
     for (let px = 0; px < w; px += 15) x.lineTo(px, y + (Math.random()-0.5)*5);
@@ -1759,7 +1944,7 @@ function makeWoodTex(w, h) {
 function makeEndGrainTex(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
-  x.fillStyle = '#c49a6c'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#d8b088'; x.fillRect(0, 0, w, h);
   const cx2 = w/2+(Math.random()-0.5)*20, cy2 = h/2+(Math.random()-0.5)*20;
   for (let r = 3; r < Math.max(w,h); r += 2+Math.random()*3) {
     x.strokeStyle = `rgba(90,55,30,${0.15+Math.random()*0.15})`;
@@ -1769,8 +1954,8 @@ function makeEndGrainTex(w, h) {
   return new THREE.CanvasTexture(c);
 }
 
-const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTex(512,512), roughness: 0.75, metalness: 0, color: 0xc4956a, envMapIntensity: 0.4, side: THREE.DoubleSide });
-const endGrainMat = new THREE.MeshStandardMaterial({ map: makeEndGrainTex(256,256), roughness: 0.8, metalness: 0, color: 0xd4a57a, side: THREE.DoubleSide });
+const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTex(512,512), roughness: 0.75, metalness: 0, color: 0xdbb58a, envMapIntensity: 0.4, side: THREE.DoubleSide });
+const endGrainMat = new THREE.MeshStandardMaterial({ map: makeEndGrainTex(256,256), roughness: 0.8, metalness: 0, color: 0xe0c09a, side: THREE.DoubleSide });
 const fenceStopMatl = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6, metalness: 0.8, emissive: 0x000000, emissiveIntensity: 0 });
 
 function buildFenceAndWood() {
@@ -1786,9 +1971,11 @@ function buildFenceAndWood() {
   fenceStopMesh.visible = false;
   scene.add(fenceStopMesh);
 
-  // Wood piece group
+  // Wood piece group — ensure zero rotation always
   woodGroup = new THREE.Group();
   woodGroup.visible = false;
+  woodGroup.rotation.set(0, 0, 0);
+  woodGroup.matrixAutoUpdate = true;
   scene.add(woodGroup);
 }
 
@@ -1807,30 +1994,12 @@ function updateWoodForCut(cut) {
   fenceStopMesh.visible = true;
 
   const modelScale = sawModel.scale.x;
-  const refs = sawConfig?.refPoints;
 
-  // Reference points from config (in model-local coords, need to scale + transform)
-  // bladeContact: where blade meets table (cut line)
-  // fenceface: front face of fence (wood rests against this)
-  // tableTop: table surface height (wood sits on this)
-  const bladePos = refs?.bladeContact
-    ? new THREE.Vector3(refs.bladeContact.x * modelScale, refs.bladeContact.y * modelScale, refs.bladeContact.z * modelScale)
-    : new THREE.Vector3(0, 0, 0);
-  const fencePos = refs?.fenceface
-    ? new THREE.Vector3(refs.fenceface.x * modelScale, refs.fenceface.y * modelScale, refs.fenceface.z * modelScale)
-    : new THREE.Vector3(0, 0, 0.1);
-  const tablePos = refs?.tableTop
-    ? new THREE.Vector3(refs.tableTop.x * modelScale, refs.tableTop.y * modelScale, refs.tableTop.z * modelScale)
-    : new THREE.Vector3(0, -0.5, 0);
-
-  // Apply the saw model's rotation to transform ref points to world space
-  // (the model is rotated -90° on X)
-  bladePos.applyEuler(sawModel.rotation);
-  bladePos.add(sawModel.position);
-  fencePos.applyEuler(sawModel.rotation);
-  fencePos.add(sawModel.position);
-  tablePos.applyEuler(sawModel.rotation);
-  tablePos.add(sawModel.position);
+  // Use cached ref points (calculated once on model load, never changes)
+  const cached = anim._cachedRefs || {};
+  const bladePos = cached.bladeContact || new THREE.Vector3(0, 0, 0);
+  const fencePos = cached.fenceface || new THREE.Vector3(0, 0, 0.1);
+  const tablePos = cached.tableTop || new THREE.Vector3(0, -0.5, 0);
 
   // Wood dimensions from material selection
   const inch = 25.4 * modelScale;
@@ -1893,7 +2062,15 @@ const cachedOffcutTex = makeWoodTex(512, 512);
 
 function rebuildWood(stopX, woodY, woodZ, heightY, depthZ, stockLen) {
   if (!woodGroup || !fenceStopMesh || !sawModel) return;
-  while (woodGroup.children.length) woodGroup.remove(woodGroup.children[0]);
+  // Dispose old geometries/materials
+  while (woodGroup.children.length) {
+    const child = woodGroup.children[0];
+    if (child.geometry) child.geometry.dispose();
+    if (child.material && child.material !== woodMat && child.material !== offcutMat && child.material !== endGrainMat) {
+      child.material.dispose();
+    }
+    woodGroup.remove(child);
+  }
 
   // Get blade X position for splitting
   const refs = sawConfig?.refPoints;
@@ -1987,18 +2164,27 @@ function rebuildWood(stopX, woodY, woodZ, heightY, depthZ, stockLen) {
       const cut = cuts[activeCutIndex];
       const label = formatValue(cut.mm, displayUnit) + sfx(displayUnit);
       const canvas2 = document.createElement('canvas');
-      canvas2.width = 1024; canvas2.height = 128;
+      canvas2.width = 1024; canvas2.height = 148;
       const ctx2 = canvas2.getContext('2d');
-      ctx2.font = '96px Inter, sans-serif';
+      ctx2.font = '300 96px Inter, sans-serif';
+      const tw = ctx2.measureText(label).width;
+      const bw = tw + 40;
+      const bx = (1024 - bw) / 2;
+      // Rounded box background
+      ctx2.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx2.beginPath();
+      ctx2.roundRect(bx, 12, bw, 120, 24);
+      ctx2.fill();
+      // Text
       ctx2.textAlign = 'center';
-      ctx2.fillStyle = '#000000';
-      ctx2.fillText(label, 512, 98);
+      ctx2.fillStyle = '#ffffff';
+      ctx2.fillText(label, 512, 102);
       const tex = new THREE.CanvasTexture(canvas2);
       const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
       cutLineSprite = new THREE.Sprite(spriteMat);
       const midX = stopX + (bladeX - stopX) / 2;
       cutLineSprite.position.set(midX, woodY + heightY / 2 + 0.002, woodZ + depthZ / 2 - 0.01);
-      cutLineSprite.scale.set(0.9, 0.11, 1);
+      cutLineSprite.scale.set(0.9, 0.13, 1);
       cutLineSprite.renderOrder = 999;
       woodGroup.add(cutLineSprite);
     }
@@ -2016,11 +2202,101 @@ function rebuildWood(stopX, woodY, woodZ, heightY, depthZ, stockLen) {
 function cutAngleToTurntableRad(cutAngle) {
   if (!sawConfig || !sawConfig.limits || !sawConfig.limits.TURNTABLE) return 0;
   const lim = sawConfig.limits.TURNTABLE;
-  const ax = sawConfig.axes?.TURNTABLE;
-  // Map repMin..repMax -> min..max degrees
-  const t = (cutAngle - lim.repMin) / (lim.repMax - lim.repMin);
-  const deg = -(lim.min + t * (lim.max - lim.min));
+  const t = cutAngle / 60;
+  const deg = t * lim.max; // removed negation — positive angle turns right
   return deg * Math.PI / 180;
+}
+
+// ── ANGLE LABELS (pinned to saw) ──
+let miterLabelSprite = null;
+let tiltLabelSprite = null;
+
+function drawSpriteContent(ctx, text, color, arrow, tiltSide) {
+  const cw = ctx.canvas.width;
+  const ch = ctx.canvas.height;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.font = '300 42px Inter, sans-serif';
+  const textWidth = ctx.measureText(text).width;
+  const boxW = textWidth + 24;
+  const cx = cw / 2;
+  const boxX = cx - boxW / 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath();
+  ctx.roundRect(boxX, 4, boxW, 56, 12);
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = color;
+  ctx.fillText(text, cx, 44);
+  // Miter arrow (centered below)
+  if (arrow) {
+    ctx.font = '300 28px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText(arrow, cx, 82);
+  }
+  // Tilt down arrow beside the box
+  if (tiltSide) {
+    ctx.font = '32px Inter, sans-serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = tiltSide === 'right' ? 'left' : 'right';
+    const arrowX = tiltSide === 'right' ? boxX + boxW + 6 : boxX - 6;
+    ctx.fillText('\u2193', arrowX, 40);
+  }
+}
+
+function makeTextSprite(text, color, arrow, tiltSide) {
+  const canvas2 = document.createElement('canvas');
+  canvas2.width = 320; canvas2.height = 96;
+  const ctx = canvas2.getContext('2d');
+  drawSpriteContent(ctx, text, color, arrow, tiltSide);
+  const tex = new THREE.CanvasTexture(canvas2);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.75, 0.22, 1);
+  sprite.renderOrder = 999;
+  return sprite;
+}
+
+function updateTextSprite(sprite, text, color, arrow, tiltSide) {
+  const canvas2 = sprite.material.map.image;
+  const ctx = canvas2.getContext('2d');
+  drawSpriteContent(ctx, text, color, arrow, tiltSide);
+  sprite.material.map.needsUpdate = true;
+}
+
+function buildAngleLabels() {
+  if (!sawModel || !sawConfig?.refPoints) return;
+  const ms = sawModel.scale.x;
+
+  // Transform ref point from identifier space to world space
+  // Same transform as bladeContact: scale, apply model rotation, add model position
+  function refToWorld(refPt) {
+    const pos = new THREE.Vector3(refPt.x * ms, refPt.y * ms, refPt.z * ms);
+    pos.applyEuler(sawModel.rotation);
+    pos.add(sawModel.position);
+    return pos;
+  }
+
+  // Miter label — parented to turntable wrapper via attach()
+  if (sawConfig.refPoints.miterLabel) {
+    miterLabelSprite = makeTextSprite('90\u00B0', '#ffdd00');
+    miterLabelSprite.position.copy(refToWorld(sawConfig.refPoints.miterLabel));
+    scene.add(miterLabelSprite);
+    if (groupWrappers.TURNTABLE) {
+      groupWrappers.TURNTABLE.attach(miterLabelSprite);
+    }
+  }
+
+  // Tilt label — parented to tilt wrapper via attach()
+  if (sawConfig.refPoints.tiltLabel) {
+    tiltLabelSprite = makeTextSprite('0\u00B0', '#5ac8fa');
+    tiltLabelSprite.position.copy(refToWorld(sawConfig.refPoints.tiltLabel));
+    scene.add(tiltLabelSprite);
+    if (groupWrappers.TILT) {
+      groupWrappers.TILT.attach(tiltLabelSprite);
+    } else if (groupWrappers.TURNTABLE) {
+      groupWrappers.TURNTABLE.attach(tiltLabelSprite);
+    }
+  }
 }
 
 // ── ANIMATION ──
@@ -2034,10 +2310,7 @@ function animate() {
     anim.idleTime += dt;
 
     // Idle sway on the whole model
-    if (anim.idleSway) {
-      const swayAngle = Math.sin(anim.idleTime * 0.3) * 0.08;
-      sawModel.rotation.y += (swayAngle - sawModel.rotation.y) * 0.02;
-    }
+    // No idle sway — saw stays still between cuts
 
     // ── Overlapping sequenced transition: fence → miter → bevel ──
     // Each step starts when the previous is ~70% done
@@ -2064,7 +2337,7 @@ function animate() {
     const fenceProgress = anim.targetStopX !== 0 ? 1 - Math.abs(anim.currentStopX - anim.targetStopX) / (Math.abs(anim.targetStopX) + 0.001) : 1;
     if ((anim.transitionStep === 'fence' || anim.transitionStep === 'miter' || anim.transitionStep === 'bevel') && fenceProgress > 0.6) {
       if (groupWrappers.TURNTABLE) {
-        const targetRad = cutAngleToTurntableRad(90 + anim.targetMiter);
+        const targetRad = cutAngleToTurntableRad(anim.targetMiter);
         const axis = sawConfig?.axes?.TURNTABLE?.axis || 'y';
         const current = groupWrappers.TURNTABLE.rotation[axis];
         if (Math.abs(targetRad - current) > THRESH) {
@@ -2139,50 +2412,47 @@ function animate() {
       groupWrappers.BLADE.rotation[bladeAxis] += anim.bladeSpeed * dt;
     }
 
-    // Laser + clipping planes
+    // Laser + clipping planes — reuse objects to prevent memory leaks
     if (laserGroup && laserGroup.visible && anim._bladeMesh && anim._bladeMesh.parent) {
-      while (laserGroup.children.length) laserGroup.remove(laserGroup.children[0]);
-
       const bm = anim._bladeMesh;
       const wy = anim.laserWoodY;
       const wz = anim.laserWoodZ;
       const hY = anim.laserHeightY;
       const dZ = anim.laserDepthZ;
 
-      // Get blade's world normal from two local-space points
       const p0 = new THREE.Vector3(0, 0, 0);
-      const pN = new THREE.Vector3(1, 0, 0); // blade normal axis
+      const pN = new THREE.Vector3(1, 0, 0);
       bm.localToWorld(p0);
       bm.localToWorld(pN);
       const bladeNormal = pN.sub(p0).normalize();
-      const bc = p0; // blade center in world
+      const bc = p0;
 
-      // Bright yellow laser
-      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false });
-      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthTest: false });
-
-      // Wood bounds
-      const woodBack = wz - dZ / 2;
-      const woodFront = wz + dZ / 2;
-      const woodBottom = wy - hY / 2;
-      const woodTop = wy + hY / 2;
-
-      // Cut plane visual — shows where the blade cuts through the wood
       let cutIntX = bc.x;
       if (Math.abs(bladeNormal.x) > 0.001) {
         cutIntX = bc.x - (bladeNormal.y * (wy - bc.y) + bladeNormal.z * (wz - bc.z)) / bladeNormal.x;
       }
-      const cutPlaneMat = new THREE.MeshBasicMaterial({
-        color: 0xffdd00, transparent: true, opacity: 0.2,
-        side: THREE.DoubleSide, depthTest: true
-      });
-      const cutPlane = new THREE.Mesh(new THREE.PlaneGeometry(dZ * 1.1, hY * 1.1), cutPlaneMat);
-      const cutQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), bladeNormal);
-      cutPlane.quaternion.copy(cutQuat);
-      cutPlane.position.set(cutIntX, wy, wz);
-      laserGroup.add(cutPlane);
 
-      // Update wood clipping planes to match blade angle
+      // Create persistent objects on first frame, reuse after
+      if (!laserGroup._cutPlane) {
+        const cpMat = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthTest: true });
+        laserGroup._cutPlane = new THREE.Mesh(new THREE.PlaneGeometry(dZ * 1.1, hY * 1.1), cpMat);
+        laserGroup.add(laserGroup._cutPlane);
+
+        const flCore = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false });
+        laserGroup._frontLine = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.003), flCore);
+        laserGroup.add(laserGroup._frontLine);
+
+        const flGlow = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthTest: false });
+        laserGroup._frontGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.012), flGlow);
+        laserGroup.add(laserGroup._frontGlow);
+      }
+
+      // Update cut plane
+      const cutQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), bladeNormal);
+      laserGroup._cutPlane.quaternion.copy(cutQuat);
+      laserGroup._cutPlane.position.set(cutIntX, wy, wz);
+
+      // Update clipping planes
       if (woodGroup && woodGroup._keepClip && woodGroup._offcutClip) {
         const clipPoint = new THREE.Vector3(cutIntX, wy, wz);
         const d = bladeNormal.dot(clipPoint);
@@ -2192,33 +2462,32 @@ function animate() {
         woodGroup._offcutClip.constant = -d + 0.001;
       }
 
-      // FRONT FACE: intersect blade plane with Z = woodFront
-      const frontZ = woodFront + 0.002;
+      // Update front face line
+      const woodFront = wz + dZ / 2 + 0.002;
       const frontDir = new THREE.Vector3().crossVectors(bladeNormal, new THREE.Vector3(0, 0, 1)).normalize();
-
       if (frontDir.lengthSq() > 0.0001) {
         let intX = bc.x;
         if (Math.abs(bladeNormal.x) > 0.001) {
-          intX = bc.x - (bladeNormal.y * (wy - bc.y) + bladeNormal.z * (frontZ - bc.z)) / bladeNormal.x;
+          intX = bc.x - (bladeNormal.y * (wy - bc.y) + bladeNormal.z * (woodFront - bc.z)) / bladeNormal.x;
         }
+        const halfH = hY / 2;
+        const lp1y = Math.max(wy - halfH, Math.min(wy + halfH, wy + frontDir.y * halfH));
+        const lp2y = Math.max(wy - halfH, Math.min(wy + halfH, wy - frontDir.y * halfH));
+        const qLen = Math.abs(lp1y - lp2y) || hY * 0.8;
+        const midY = (lp1y + lp2y) / 2;
+        const angle = Math.atan2(frontDir.y, frontDir.x);
 
-        const halfHeight = hY / 2;
-        const lp1 = new THREE.Vector3(intX + frontDir.x * halfHeight, wy + frontDir.y * halfHeight, frontZ);
-        const lp2 = new THREE.Vector3(intX - frontDir.x * halfHeight, wy - frontDir.y * halfHeight, frontZ);
-
-        // Clamp Y to wood bounds
-        [lp1, lp2].forEach(p => { p.y = Math.max(woodBottom, Math.min(woodTop, p.y)); });
-
-        const qLen = lp1.distanceTo(lp2);
-        if (qLen > 0.001) {
-          const q = new THREE.Mesh(new THREE.PlaneGeometry(qLen, 0.003), coreMat);
-          q.position.set((lp1.x+lp2.x)/2, (lp1.y+lp2.y)/2, frontZ);
-          q.rotation.z = Math.atan2(lp2.y - lp1.y, lp2.x - lp1.x);
-          laserGroup.add(q);
-          const gq = new THREE.Mesh(new THREE.PlaneGeometry(qLen, 0.012), glowMat);
-          gq.position.copy(q.position); gq.rotation.copy(q.rotation);
-          laserGroup.add(gq);
-        }
+        laserGroup._frontLine.scale.x = qLen;
+        laserGroup._frontLine.position.set(intX, midY, woodFront);
+        laserGroup._frontLine.rotation.z = angle;
+        laserGroup._frontGlow.scale.x = qLen;
+        laserGroup._frontGlow.position.copy(laserGroup._frontLine.position);
+        laserGroup._frontGlow.rotation.z = angle;
+        laserGroup._frontLine.visible = true;
+        laserGroup._frontGlow.visible = true;
+      } else {
+        laserGroup._frontLine.visible = false;
+        laserGroup._frontGlow.visible = false;
       }
     }
 
@@ -2302,6 +2571,8 @@ function sfx(u) { return u==='in'||u==='frac' ? '"' : u==='mm' ? ' mm' : ' cm'; 
 
 // ── MATERIAL DIMENSIONS (actual lumber sizes in inches) ──
 const MATERIAL_DIMS = {
+  '1x2': { width: 1.5, thick: 0.75 },
+  '1x4': { width: 3.5, thick: 0.75 },
   '2x2': { width: 1.5, thick: 1.5 },
   '2x4': { width: 3.5, thick: 1.5 },
   '2x6': { width: 5.5, thick: 1.5 },
@@ -2326,6 +2597,41 @@ function onMaterialChange() {
 
 window.onMaterialChange = onMaterialChange;
 
+function edgeClean() {
+  // Set saw to: max fence distance, 90° miter, 0° bevel
+  // This is for trimming angled edges back to square
+  anim.targetMiter = 0;
+  anim.targetTilt = 0;
+  anim.idleSway = false;
+  if (sawModel) sawModel.rotation.y = 0; // reset sway so wood sits flat
+  anim.transitionStep = 'fence';
+
+  // Move fence as far as possible (use a large cut length)
+  const modelScale = sawModel ? sawModel.scale.x : 0.005;
+  const maxFenceDist = 2438 * modelScale; // 8 feet
+
+  const refs = sawConfig?.refPoints;
+  let bladeX = 0;
+  if (refs?.bladeContact && sawModel) {
+    const bp = new THREE.Vector3(refs.bladeContact.x * modelScale, refs.bladeContact.y * modelScale, refs.bladeContact.z * modelScale);
+    bp.applyEuler(sawModel.rotation);
+    bp.add(sawModel.position);
+    bladeX = bp.x;
+  }
+
+  anim.targetStopX = bladeX - maxFenceDist;
+
+  // Update displays
+  document.getElementById('fenceValue').textContent = 'MAX';
+  document.getElementById('fenceUnit').textContent = '';
+  document.getElementById('angleValue').textContent = '0\u00B0';
+  document.getElementById('bevelValue').textContent = '0\u00B0';
+
+  showToast('Edge Clean — 90° square trim');
+}
+
+window.edgeClean = edgeClean;
+
 function addCut() {
   // Auto-enter Default project if viewing project list
   if (!currentProject) {
@@ -2343,10 +2649,10 @@ function addCut() {
   const matDims = getMaterialDims(material);
   const label = lE.value.trim() || `Cut ${cuts.length+1}`;
   for (let i = 0; i < qty; i++)
-    cuts.push({ label: qty>1?`${label} (${i+1}/${qty})`:label, mm, angle: Math.min(135,Math.max(45,angle)),
+    cuts.push({ label: qty>1?`${label} (${i+1}/${qty})`:label, mm, angle: Math.min(60,Math.max(-60,angle)),
       tilt: Math.min(48,Math.max(-48,tilt)), orientation: woodOrientation, material,
       matWidth: matDims.width, matThick: matDims.thick, inputUnit: uE.value, done: false });
-  lE.value=''; nE.value=''; aE.value='90'; tE.value='0'; qE.value='1'; nE.focus();
+  lE.value=''; nE.value=''; aE.value='0'; tE.value='0'; qE.value='1'; nE.focus();
   renderCutList();
   if (activeCutIndex===-1) selectCut(0);
   updateStats();
@@ -2365,26 +2671,104 @@ function removeCut(i) {
 
 function toggleDone(i) {
   cuts[i].done=!cuts[i].done; renderCutList(); updateStats(); saveCuts();
-  if (cuts[i].done) { const n=cuts.findIndex((c,j)=>j>i&&!c.done); if(n>=0) selectCut(n); }
+  if (cuts[i].done) {
+    const n=cuts.findIndex((c,j)=>j>i&&!c.done);
+    if(n>=0) selectCut(n);
+    // Check if all cuts are done
+    if (cuts.length > 0 && cuts.every(c => c.done)) {
+      setTimeout(() => celebrate(), 300);
+    }
+  }
 }
+
+function celebrate() {
+  // Confetti-style celebration
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:500;pointer-events:none;overflow:hidden';
+  document.body.appendChild(overlay);
+
+  // Spawn confetti
+  const colors = ['#0071e3','#34c759','#ff9f0a','#ff3b30','#af52de','#ffcc00','#5ac8fa'];
+  for (let i = 0; i < 80; i++) {
+    const confetti = document.createElement('div');
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const left = Math.random() * 100;
+    const delay = Math.random() * 1;
+    const size = 6 + Math.random() * 8;
+    const rotation = Math.random() * 360;
+    confetti.style.cssText = `position:absolute;top:-20px;left:${left}%;width:${size}px;height:${size * 0.6}px;background:${color};border-radius:2px;transform:rotate(${rotation}deg);animation:confettiFall ${2 + Math.random()}s ease-in ${delay}s forwards`;
+    overlay.appendChild(confetti);
+  }
+
+  // Add keyframes if not already added
+  if (!document.getElementById('confettiStyle')) {
+    const style = document.createElement('style');
+    style.id = 'confettiStyle';
+    style.textContent = `@keyframes confettiFall { 0% { top: -20px; opacity: 1; } 100% { top: 110vh; opacity: 0; transform: rotate(720deg) translateX(${Math.random()>0.5?'':'-'}80px); } }`;
+    document.head.appendChild(style);
+  }
+
+  // Show completion message
+  const msg = document.createElement('div');
+  msg.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:501;text-align:center;pointer-events:auto';
+  msg.innerHTML = `
+    <div style="background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-radius:24px;padding:40px;box-shadow:0 20px 60px rgba(0,0,0,0.2);max-width:400px">
+      <div style="font-size:3rem;margin-bottom:12px">&#127881;</div>
+      <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:8px;color:#1d1d1f">All Cuts Complete!</h2>
+      <p style="font-size:0.9rem;color:#86868b;margin-bottom:20px">${cuts.length} cuts finished for ${currentProject || 'this project'}</p>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button onclick="this.closest('div').parentElement.remove();document.querySelector('[style*=confettiFall]')?.parentElement?.remove()" style="padding:12px 24px;background:#e8e8ed;border:none;border-radius:12px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit">Close</button>
+        <button onclick="restartProject();this.closest('div').parentElement.remove();document.querySelector('[style*=confettiFall]')?.parentElement?.remove()" style="padding:12px 24px;background:#0071e3;color:white;border:none;border-radius:12px;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit">Restart Project</button>
+      </div>
+    </div>`;
+  document.body.appendChild(msg);
+
+  // Clean up confetti after animation
+  setTimeout(() => { overlay.remove(); }, 4000);
+}
+
+function restartProject() {
+  cuts.forEach(c => c.done = false);
+  activeCutIndex = 0;
+  renderCutList(); updateStats(); saveCuts();
+  selectCut(0);
+  showToast('Project restarted');
+}
+
+window.restartProject = restartProject;
 
 function selectCut(i) {
   if (i<0||i>=cuts.length) return;
   activeCutIndex = i;
-  document.querySelectorAll('.cut-item').forEach((el,j)=>el.classList.toggle('active',j===i));
+  document.querySelectorAll('.cut-item').forEach((el,j)=>{
+    el.classList.toggle('active',j===i);
+    if (j===i) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   const cut = cuts[i];
 
   document.getElementById('fenceValue').textContent = formatValue(cut.mm, displayUnit);
   document.getElementById('fenceUnit').textContent = sfx(displayUnit).trim();
 
   // Sequenced transition: 1. fence, 2. miter, 3. bevel
-  anim.targetMiter = cut.angle - 90;
+  anim.targetMiter = cut.angle;
   anim.targetTilt = cut.tilt || 0;
   anim.idleSway = false;
+  if (sawModel) sawModel.rotation.y = 0; // reset sway so wood sits flat
   anim.transitionStep = 'fence';
 
+  document.getElementById('materialValue').textContent = cut.material || '2x4';
+  document.getElementById('cutNameOverlay').style.display = 'block';
+  document.getElementById('cutNameTitle').textContent = cut.label;
   document.getElementById('angleValue').textContent = cut.angle + '\u00B0';
   document.getElementById('bevelValue').textContent = (cut.tilt || 0) + '\u00B0';
+
+  // Update 3D angle labels
+  // Update pinned angle labels with direction arrows
+  const miterArrow = cut.angle > 0 ? '\u2192' : cut.angle < 0 ? '\u2190' : '';
+  const tilt = cut.tilt || 0;
+  const tiltArrowPos = tilt > 0 ? 'right' : tilt < 0 ? 'left' : '';
+  if (miterLabelSprite) updateTextSprite(miterLabelSprite, cut.angle + '\u00B0', '#ffdd00', miterArrow);
+  if (tiltLabelSprite) updateTextSprite(tiltLabelSprite, tilt + '\u00B0', '#5ac8fa', '', tiltArrowPos);
   document.getElementById('sceneHint').textContent = 'Drag to orbit';
   // cutBtn removed
   document.getElementById('orientBadge').style.display = 'block';
@@ -2392,12 +2776,17 @@ function selectCut(i) {
 
   // Update wood piece and fence stop
   updateWoodForCut(cut);
+
+  // Move physical/simulated motor fence
+  if (typeof motorMoveToCut === 'function') motorMoveToCut(cut);
 }
 
 function clearVis() {
+  document.getElementById('materialValue').textContent='--';
+  document.getElementById('cutNameOverlay').style.display = 'none';
   document.getElementById('fenceValue').textContent='--';
   document.getElementById('fenceUnit').textContent='';
-  document.getElementById('angleValue').textContent='90\u00B0';
+  document.getElementById('angleValue').textContent='0\u00B0';
   document.getElementById('bevelValue').textContent='0\u00B0';
   document.getElementById('sceneHint').textContent='Add a cut to begin';
   // cutBtn removed
@@ -2414,10 +2803,11 @@ function renderCutList() {
   if (!cuts.length) { c.innerHTML='<div class="empty-state">No cuts yet</div>'; document.getElementById('cutCount').textContent=''; return; }
   document.getElementById('cutCount').textContent=`(${cuts.length})`;
   c.innerHTML = cuts.map((cut,i) => {
+    if (!cut.material) { cut.material = '2x4'; cut.matWidth = 3.5; cut.matThick = 1.5; }
     const dv=formatValue(cut.mm,cut.inputUnit)+sfx(cut.inputUnit);
-    const ab=cut.angle!==90?` \u00B7 ${cut.angle}\u00B0`:'';
-    const tb=cut.tilt?` \u00B7 ${cut.tilt}\u00B0 bevel`:'';
-    const mb=cut.material && cut.material!=='2x4' ? ` \u00B7 ${cut.material}` : '';
+    const ab=` \u00B7 miter: ${cut.angle}\u00B0`;
+    const tb=` \u00B7 tilt: ${cut.tilt||0}\u00B0`;
+    const mb=` \u00B7 ${cut.material}`;
     const ob=cut.orientation==='edge'?' \u00B7 edge':'';
     return `<div class="cut-item ${i===activeCutIndex?'active':''} ${cut.done?'done':''}" onclick="selectCut(${i})">
       <div class="cut-idx">${i+1}</div>
@@ -2787,7 +3177,7 @@ function numpadSetField() {
 function applyNumpadField() {
   const field = numpadFields[numpadFieldIdx];
   if (field === 'length') document.getElementById('cutLength').value = numpadBuffer;
-  else if (field === 'angle') document.getElementById('cutAngle').value = numpadBuffer || '90';
+  else if (field === 'angle') document.getElementById('cutAngle').value = numpadBuffer || '0';
   else if (field === 'qty') document.getElementById('cutQty').value = numpadBuffer || '1';
   else if (field === 'label') document.getElementById('cutLabel').value = numpadBuffer;
 }
@@ -2940,6 +3330,365 @@ if (savedTheme === 'dark') {
 }
 
 window.toggleTheme = toggleTheme;
+
+// ── MOTOR CONTROL ──
+const motor = {
+  state: 'unconfigured', // unconfigured | homing | homed | moving | error
+  simulated: true,
+  position: 0,           // current position in mm from home
+  targetPosition: 0,
+  homeOffset: 0,          // mm from home switch to blade
+  maxTravel: 3000,        // mm total travel (~10ft)
+  speed: 50,              // mm/s simulated speed
+  stepsPerMm: 200,        // for real hardware
+  homed: false,
+};
+
+// Load saved motor config
+const savedMotor = JSON.parse(localStorage.getItem('cutlist_motor') || 'null');
+if (savedMotor) {
+  motor.homeOffset = savedMotor.homeOffset || 0;
+  motor.maxTravel = savedMotor.maxTravel || 3000;
+  motor.stepsPerMm = savedMotor.stepsPerMm || 200;
+  motor.simulated = savedMotor.simulated !== false;
+}
+
+function saveMotorConfig() {
+  localStorage.setItem('cutlist_motor', JSON.stringify({
+    homeOffset: motor.homeOffset,
+    maxTravel: motor.maxTravel,
+    stepsPerMm: motor.stepsPerMm,
+    simulated: motor.simulated,
+  }));
+}
+
+function updateMotorStatus() {
+  const dot = document.getElementById('motorDot');
+  const text = document.getElementById('motorStatusText');
+  const bar = document.getElementById('motorBar');
+  const sim = motor.simulated ? ' (SIM)' : '';
+
+  // Reset bar style
+  bar.style.background = '';
+  bar.style.color = '';
+
+  switch (motor.state) {
+    case 'unconfigured':
+      dot.className = 'motor-dot red';
+      text.textContent = 'Not configured';
+      break;
+    case 'homing':
+      dot.className = 'motor-dot yellow';
+      text.textContent = `Homing...${sim}`;
+      bar.style.background = '#fff3cd';
+      bar.style.color = '#856404';
+      break;
+    case 'homed':
+      dot.className = 'motor-dot green';
+      text.textContent = `Ready${sim}`;
+      break;
+    case 'moving':
+      dot.className = 'motor-dot yellow';
+      const targetIn = ((motor.targetPosition - motor.homeOffset) / 25.4).toFixed(2);
+      text.textContent = `MOVING FENCE \u2192 ${targetIn}"${sim}`;
+      bar.style.background = '#ff9f0a';
+      bar.style.color = 'white';
+      bar.style.fontWeight = '700';
+      break;
+    case 'error':
+      dot.className = 'motor-dot red';
+      text.textContent = 'Error';
+      bar.style.background = '#ff3b30';
+      bar.style.color = 'white';
+      break;
+  }
+}
+
+// Wizard steps
+function openMotorSetup() {
+  document.getElementById('motorOverlay').classList.remove('hidden');
+  showWizardStep('welcome');
+}
+
+function closeMotorWizard() {
+  document.getElementById('motorOverlay').classList.add('hidden');
+}
+
+function showWizardStep(step) {
+  const wiz = document.getElementById('motorWizard');
+
+  switch(step) {
+    case 'welcome':
+      wiz.innerHTML = `
+        <h2>Fence Motor Setup</h2>
+        <p>This wizard will help you configure and calibrate the motorized fence stop. You can simulate the motor if hardware isn't connected yet.</p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="motor-btn primary large" onclick="showWizardStep('mode')">Get Started</button>
+          <button class="motor-btn secondary" onclick="showWizardStep('settings')">Advanced Settings</button>
+          ${motor.homed ? '<button class="motor-btn secondary" onclick="closeMotorWizard()">Cancel</button>' : ''}
+        </div>`;
+      break;
+
+    case 'mode':
+      wiz.innerHTML = `
+        <h2>Connection Mode</h2>
+        <p>Is the stepper motor connected, or would you like to simulate it?</p>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button class="motor-btn primary" onclick="setSimulated()">
+            Simulate Motor
+          </button>
+          <button class="motor-btn secondary" onclick="setRealMotor()" style="opacity:0.5" title="Hardware not yet implemented">
+            Real Motor (coming soon)
+          </button>
+        </div>`;
+      break;
+
+    case 'autohome':
+      // Quick home on boot — no calibration needed, already configured
+      wiz.innerHTML = `
+        <h2>Home Fence</h2>
+        <p>The fence needs to find its home position before cutting. Make sure the fence path is clear.</p>
+        <div class="motor-status">
+          <div class="ms-label">Status</div>
+          <div class="ms-value" id="homingStatus">Ready to home</div>
+        </div>
+        <div class="motor-progress"><div class="mp-bar" id="homingProgress" style="width:0%"></div></div>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button class="motor-btn primary large" id="homeBtn" onclick="startHoming(true)">Home Now</button>
+          <button class="motor-btn secondary" onclick="closeMotorWizard()">Skip</button>
+        </div>`;
+      break;
+
+    case 'homing':
+      motor.state = 'homing';
+      updateMotorStatus();
+      wiz.innerHTML = `
+        <h2>Homing</h2>
+        <p>The fence will move to the home position (closest to the blade). This sets the zero reference point.</p>
+        <div class="motor-status">
+          <div class="ms-label">Status</div>
+          <div class="ms-value" id="homingStatus">Ready</div>
+          <div class="ms-sub">Home switch at blade-side end of travel</div>
+        </div>
+        <div class="motor-progress"><div class="mp-bar" id="homingProgress" style="width:0%"></div></div>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button class="motor-btn primary large" id="homeBtn" onclick="startHoming(false)">Start Homing</button>
+        </div>`;
+      break;
+
+    case 'calibrate':
+      wiz.innerHTML = `
+        <h2>Calibrate Offset</h2>
+        <p>Measure the distance from the blade to the fence stop when it's at the home position. This is a one-time setup.</p>
+        <div class="motor-status">
+          <div class="ms-label">Home Offset</div>
+          <div class="ms-value">Distance from blade at home</div>
+        </div>
+        <div class="motor-input-row">
+          <input type="number" id="offsetInput" value="${motor.homeOffset}" step="0.1" min="0" max="100">
+          <span class="mi-unit">mm</span>
+        </div>
+        <p style="font-size:0.75rem;color:#86868b">Tip: Place a piece of scrap wood against the fence at home position, mark the blade line, and measure the distance.</p>
+        <button class="motor-btn primary large" onclick="saveOffset()">Save & Continue</button>`;
+      break;
+
+    case 'test':
+      wiz.innerHTML = `
+        <h2>Test Movement</h2>
+        <p>Let's test the fence. Try moving to a known position and verify it with a tape measure.</p>
+        <div class="motor-status">
+          <div class="ms-label">Current Position</div>
+          <div class="ms-value" id="testPosition">${(motor.position - motor.homeOffset).toFixed(1)}<span style="font-size:1rem;color:#86868b"> mm</span></div>
+          <div class="ms-sub" id="testPositionIn">${((motor.position - motor.homeOffset) / 25.4).toFixed(2)}"</div>
+        </div>
+        <div class="motor-input-row">
+          <input type="number" id="testTarget" value="304.8" step="1" min="0" max="${motor.maxTravel}">
+          <span class="mi-unit">mm</span>
+          <button class="motor-btn primary" onclick="testMove()">Move</button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <button class="motor-btn secondary" onclick="testMove(152.4)">6"</button>
+          <button class="motor-btn secondary" onclick="testMove(304.8)">12"</button>
+          <button class="motor-btn secondary" onclick="testMove(609.6)">24"</button>
+          <button class="motor-btn secondary" onclick="testMove(0)">Home</button>
+        </div>
+        <div class="motor-progress"><div class="mp-bar" id="testProgress" style="width:100%"></div></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+          <button class="motor-btn secondary" onclick="showWizardStep('calibrate')">Re-calibrate</button>
+          <button class="motor-btn primary" onclick="finishSetup()">Done — Start Cutting</button>
+        </div>`;
+      break;
+
+    case 'settings':
+      wiz.innerHTML = `
+        <h2>Advanced Settings</h2>
+        <div style="text-align:left;max-width:300px;margin:0 auto">
+          <div class="motor-input-row" style="justify-content:space-between">
+            <span style="font-size:0.8rem">Max Travel</span>
+            <div><input type="number" id="setMaxTravel" value="${motor.maxTravel}" style="width:80px"> <span class="mi-unit">mm</span></div>
+          </div>
+          <div class="motor-input-row" style="justify-content:space-between">
+            <span style="font-size:0.8rem">Steps/mm</span>
+            <div><input type="number" id="setStepsPerMm" value="${motor.stepsPerMm}" style="width:80px"></div>
+          </div>
+          <div class="motor-input-row" style="justify-content:space-between">
+            <span style="font-size:0.8rem">Home Offset</span>
+            <div><input type="number" id="setHomeOffset" value="${motor.homeOffset}" step="0.1" style="width:80px"> <span class="mi-unit">mm</span></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+          <button class="motor-btn secondary" onclick="showWizardStep('welcome')">Back</button>
+          <button class="motor-btn primary" onclick="saveSettings()">Save</button>
+        </div>`;
+      break;
+  }
+}
+
+function startHoming(skipCalibration) {
+  const statusEl = document.getElementById('homingStatus');
+  const progressEl = document.getElementById('homingProgress');
+  const btn = document.getElementById('homeBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Homing...'; }
+
+  if (motor.simulated) {
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 3;
+      if (progressEl) progressEl.style.width = progress + '%';
+      if (statusEl) statusEl.textContent = progress < 30 ? 'Seeking...' : progress < 80 ? 'Approaching switch...' : 'Backing off...';
+      motor.position = motor.maxTravel * (1 - progress / 100);
+
+      if (progress >= 100) {
+        clearInterval(interval);
+        motor.position = 0;
+        motor.homed = true;
+        motor.state = 'homed';
+        if (statusEl) statusEl.textContent = 'Homed!';
+        updateMotorStatus();
+        if (skipCalibration) {
+          // Already calibrated — go straight to ready
+          setTimeout(() => { closeMotorWizard(); showToast('Fence homed — ready'); }, 600);
+        } else {
+          setTimeout(() => showWizardStep('calibrate'), 800);
+        }
+      }
+    }, 30);
+  } else {
+    if (statusEl) statusEl.textContent = 'Hardware not connected';
+    if (btn) { btn.textContent = 'Retry'; btn.disabled = false; }
+  }
+}
+
+function saveOffset() {
+  motor.homeOffset = parseFloat(document.getElementById('offsetInput').value) || 0;
+  saveMotorConfig();
+  showToast(`Offset set: ${motor.homeOffset}mm`);
+  showWizardStep('test');
+}
+
+function testMove(targetMm) {
+  if (targetMm === undefined) {
+    targetMm = parseFloat(document.getElementById('testTarget').value) || 0;
+  } else {
+    const testInput = document.getElementById('testTarget');
+    if (testInput) testInput.value = targetMm;
+  }
+  // Target is distance from blade, convert to absolute position
+  const absTarget = targetMm + motor.homeOffset;
+  moveFenceTo(absTarget);
+}
+
+function moveFenceTo(absPositionMm) {
+  motor.targetPosition = Math.max(0, Math.min(motor.maxTravel, absPositionMm));
+  motor.state = 'moving';
+  updateMotorStatus();
+
+  if (motor.simulated) {
+    // Simulate movement
+    const startPos = motor.position;
+    const dist = motor.targetPosition - startPos;
+    const duration = Math.abs(dist) / motor.speed * 1000; // ms
+    const startTime = performance.now();
+
+    function moveStep(now) {
+      const t = Math.min((now - startTime) / Math.max(duration, 100), 1);
+      const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+      motor.position = startPos + dist * ease;
+      updateMotorStatus();
+
+      // Update test position display if visible
+      const testPos = document.getElementById('testPosition');
+      if (testPos) {
+        const fromBlade = motor.position - motor.homeOffset;
+        testPos.innerHTML = `${fromBlade.toFixed(1)}<span style="font-size:1rem;color:#86868b"> mm</span>`;
+      }
+      const testPosIn = document.getElementById('testPositionIn');
+      if (testPosIn) testPosIn.textContent = `${((motor.position - motor.homeOffset) / 25.4).toFixed(2)}"`;
+
+      const testProg = document.getElementById('testProgress');
+      if (testProg) testProg.style.width = (t * 100) + '%';
+
+      if (t < 1) {
+        requestAnimationFrame(moveStep);
+      } else {
+        motor.position = motor.targetPosition;
+        motor.state = 'homed';
+        updateMotorStatus();
+      }
+    }
+    requestAnimationFrame(moveStep);
+  }
+}
+
+function finishSetup() {
+  closeMotorWizard();
+  motor.state = 'homed';
+  updateMotorStatus();
+  saveMotorConfig();
+  showToast('Motor setup complete!');
+}
+
+function saveSettings() {
+  motor.maxTravel = parseFloat(document.getElementById('setMaxTravel').value) || 3000;
+  motor.stepsPerMm = parseFloat(document.getElementById('setStepsPerMm').value) || 200;
+  motor.homeOffset = parseFloat(document.getElementById('setHomeOffset').value) || 0;
+  saveMotorConfig();
+  showToast('Settings saved');
+  showWizardStep('welcome');
+}
+
+// Auto-move fence when selecting a cut (if motor is homed)
+function motorMoveToCut(cut) {
+  if (!motor.homed || motor.state === 'moving') return;
+  const targetMm = cut.mm; // cut length in mm = fence distance from blade
+  moveFenceTo(targetMm + motor.homeOffset);
+}
+
+function setSimulated() { motor.simulated = true; saveMotorConfig(); showWizardStep('homing'); }
+function setRealMotor() { motor.simulated = false; saveMotorConfig(); showWizardStep('homing'); }
+
+window.openMotorSetup = openMotorSetup;
+window.closeMotorWizard = closeMotorWizard;
+window.showWizardStep = showWizardStep;
+window.startHoming = startHoming;
+window.saveOffset = saveOffset;
+window.testMove = testMove;
+window.finishSetup = finishSetup;
+window.saveSettings = saveSettings;
+window.setSimulated = setSimulated;
+window.setRealMotor = setRealMotor;
+
+// On every boot: if configured, auto-home. If not, show full wizard.
+if (savedMotor) {
+  // Already configured — just need to home
+  setTimeout(() => {
+    openMotorSetup();
+    showWizardStep('autohome');
+  }, 1500);
+} else {
+  setTimeout(() => openMotorSetup(), 1500);
+}
+updateMotorStatus();
 
 window.toggleCamPanel = toggleCamPanel;
 window.saveCamKey = saveCamKey;
@@ -3143,6 +3892,7 @@ function showProjectList() {
   }
   viewMode = 'projects';
   currentProject = null;
+  document.getElementById('projActions').style.display = 'none';
   document.getElementById('projNav').style.display = 'none';
   document.getElementById('cutListItems').style.display = 'none';
   document.getElementById('projectListItems').style.display = 'block';
@@ -3158,9 +3908,18 @@ function enterProject(name) {
   currentProject = name;
   viewMode = 'cuts';
   cuts.length = 0;
-  (projects[name] || []).forEach(c => cuts.push(c));
-  activeCutIndex = cuts.length > 0 ? 0 : -1;
+  (projects[name] || []).forEach(c => {
+    // Default material for old cuts
+    if (!c.material) { c.material = '2x4'; c.matWidth = 3.5; c.matThick = 1.5; }
+    // Convert old 90°-centered miter values to 0°-centered
+    if (c.angle > 30) { c.angle = c.angle - 90; }
+    // Invert miter direction (one-time migration)
+    if (!c._miterInverted) { c.angle = -c.angle; c._miterInverted = true; }
+    cuts.push(c);
+  });
+  activeCutIndex = -1;
 
+  document.getElementById('projActions').style.display = 'block';
   document.getElementById('projNav').style.display = 'flex';
   document.getElementById('projCurrentName').textContent = name;
   document.getElementById('cutListItems').style.display = 'block';
@@ -3168,7 +3927,7 @@ function enterProject(name) {
   // Add form stays visible
 
   renderCutList(); updateStats();
-  if (activeCutIndex >= 0) selectCut(0); else clearVis();
+  clearVis();
   saveAllProjects();
 }
 
@@ -3208,7 +3967,15 @@ function renderProjectList() {
     </div>`;
   }).join('') +
   `<button class="proj-add" onclick="newProject()">+ New Project</button>` +
-  `<button class="proj-add" onclick="exportAllCSV()" style="border-color:rgba(0,113,227,0.3);color:#0071e3;margin-top:4px">Export All Projects CSV</button>`;
+  `<button class="proj-add" onclick="exportAllCSV()" style="border-color:rgba(0,113,227,0.3);color:#0071e3;margin-top:4px">Export All Projects CSV</button>` +
+  `<div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.1)">
+    <button class="proj-add" onclick="window.open('framer.html','_blank')" style="border-color:rgba(122,184,122,0.4);color:#7ab87a;background:rgba(122,184,122,0.05)">
+      Wall Framer &mdash; Generate framing cut lists
+    </button>
+    <button class="proj-add" onclick="window.open('builder.html','_blank')" style="border-color:rgba(100,255,218,0.3);color:#64ffda;background:rgba(100,255,218,0.05);margin-top:4px">
+      3D Room Builder &mdash; Design structures
+    </button>
+  </div>`;
 }
 
 function saveAllProjects() {
@@ -3225,9 +3992,9 @@ function saveAllProjects() {
 
 // ── CSV EXPORT/IMPORT ──
 function exportCSV() {
-  const header = 'Label,Length,Unit,Miter,Bevel,Material,Qty,Orientation,Done\n';
+  const header = 'Label,Length,Unit,Miter,Bevel,Material,Qty,Orientation\n';
   const rows = cuts.map(c =>
-    `"${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},${c.material||'2x4'},1,${c.orientation},${c.done}`
+    `"${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},${c.material||'2x4'},1,${c.orientation}`
   ).join('\n');
   const csv = header + rows;
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -3278,12 +4045,8 @@ function importCSV(input) {
 }
 
 // Load saved project on init
-const savedProject = localStorage.getItem('cutlist_current_project');
-if (savedProject && projects[savedProject]) {
-  enterProject(savedProject);
-} else {
-  showProjectList();
-}
+// Always show project list on app load
+showProjectList();
 
 window.addCut=addCut; window.removeCut=removeCut; window.toggleDone=toggleDone;
 window.selectCut=selectCut; window.setDisplayUnit=setDisplayUnit;
@@ -3341,11 +4104,11 @@ function renameProject(oldName, el) {
 
 // ── EXPORT ALL PROJECTS CSV ──
 function exportAllCSV() {
-  const header = 'Project,Label,Length,Unit,Miter,Bevel,Material,Qty,Orientation,Done\n';
+  const header = 'Project,Label,Length,Unit,Miter,Bevel,Material,Qty,Orientation\n';
   const rows = [];
   Object.entries(projects).forEach(([projName, cutList]) => {
     (cutList || []).forEach(c => {
-      rows.push(`"${projName}","${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},${c.material||'2x4'},1,${c.orientation},${c.done}`);
+      rows.push(`"${projName}","${c.label}",${formatValue(c.mm, c.inputUnit)},${c.inputUnit},${c.angle},${c.tilt||0},${c.material||'2x4'},1,${c.orientation}`);
     });
   });
   const csv = header + rows.join('\n');
